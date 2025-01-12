@@ -1,0 +1,69 @@
+/*
+ * parseJsonParam.h
+ *
+ *  Created on: 2024年12月27日
+ *      Author: 86150
+ */
+
+#ifndef INCLUDE_MISC_PARSEJSONPARAM_H_
+#define INCLUDE_MISC_PARSEJSONPARAM_H_
+
+
+#include"Global.h"
+
+#define JSON_G2D_FILE_NAME  "g2d_param.json"
+
+typedef struct _tagG2dModeSettingObj{
+
+	uint16_t  flag_h;
+	uint16_t  is_lbc;
+
+	uint16_t  src_image_h_format;
+	uint16_t  src_image_h_width;
+	uint16_t  src_image_h_height;
+	uint16_t  src_image_h_clip_rect_x;
+	uint16_t  src_image_h_clip_rect_y;
+	uint16_t  src_image_h_clip_rect_w;
+	uint16_t  src_image_h_clip_rect_h;
+
+	uint16_t  dst_image_h_format;
+	uint16_t  dst_image_h_width;
+	uint16_t  dst_image_h_height;
+	uint16_t  dst_image_h_clip_rect_x;
+	uint16_t  dst_image_h_clip_rect_y;
+	uint16_t  dst_image_h_clip_rect_w;
+	uint16_t  dst_image_h_clip_rect_h;
+
+}G2dModeSettingObj, *G2dModeSettingHandle;
+
+
+/*
+ *
+ */
+typedef struct _tagG2dParamObj
+{
+
+#define MAX_G2D_NUM   (2)
+
+	uint16_t            num;
+	G2dModeSettingObj   mG2dModeSetting[MAX_G2D_NUM];
+
+}G2dParamObj, *G2dParamHandle;
+
+
+
+
+/*
+ *
+ */
+G2dParamHandle JsonG2dParamCreate();
+
+
+/*
+ *
+ */
+cJSON *GetG2dConfigParam(G2dParamHandle hG2dParam);
+
+
+
+#endif /* INCLUDE_MISC_PARSEJSONPARAM_H_ */
