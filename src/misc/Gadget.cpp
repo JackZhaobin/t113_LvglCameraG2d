@@ -14,6 +14,7 @@
  */
 
 #include"Gadget.h"
+#include "zlog.h"
 
 
 /*
@@ -24,6 +25,27 @@ uint64_t HzhyGetNowUs()
     struct timespec time = {0, 0};
     clock_gettime(CLOCK_MONOTONIC, &time);
     return (uint64_t)time.tv_sec * 1000000 + (uint64_t)time.tv_nsec / 1000; /* microseconds */
+}
+
+
+/*
+ *
+ */
+void HzhyShowCurrentDate()
+{
+	//For test
+	 time_t now = time(NULL);
+
+	 // 将当前时间转换为 tm 结构
+	 struct tm *tm_info = localtime(&now);
+
+	 dzlog_info("currentData: %04d-%02d-%02d %02d:%02d:%02d\n",
+				tm_info->tm_year + 1900, // 年份（从1900年开始计数）
+				tm_info->tm_mon + 1,     // 月份（0-11，需要加1）
+				tm_info->tm_mday,        // 日期
+				tm_info->tm_hour,        // 小时
+				tm_info->tm_min,         // 分钟
+				tm_info->tm_sec);        // 秒钟
 }
 
 
@@ -104,9 +126,7 @@ void HzhyGadgetPopen(char *cmd, char *value, uint16_t len)
 		return;
 	}
 
-	/*
-	 *
-	 */
+
 	/*去掉回车*/
 	for(int i = 0; i < len; i++)
 	{

@@ -15,6 +15,12 @@
 
 #define MAX_G2D_NUM  (2)
 
+typedef enum _tagG2D_CTRL_TypeObj{
+	G2D_CTRL_USB_CAMERA = 0,
+	G2D_CTRL_DVP_CAMERA = 1,
+	G2D_CTRL_TOTAL
+}eG2D_CTRL_TYPE;
+
 typedef struct _tagG2dCtrlObj{
 
 	int             g2d_fd;
@@ -64,6 +70,12 @@ int G2dCtrlUpdateSrc(G2dCtrlHandle hG2dCtrl, uint8_t *data, uint32_t size);
  *
  */
 int G2dCtrlBlt(G2dCtrlHandle hG2dCtrl);
+
+
+/*
+ *
+ */
+void G2dCleanUp(G2dCtrlHandle hG2dCtrl);
 
 
 

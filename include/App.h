@@ -13,15 +13,19 @@
 #include "G2dModule.h"
 #include "DvpCameraModule.h"
 #include "UsbCameraModule.h"
+#include "MbxMsgModule.h"
 
 
 typedef struct _tagSysRunParamObj{
 
 
 
+	G2dParamObj          mG2dParam;
 	G2dCtrlHandle        hG2dCtrl[MAX_G2D_NUM];
 	DvpCameraParamHandle hDvpCameraParam;
 	UsbCameraHandle      hUsbCamera;
+
+	MbxVideoHandle       hMbxVideo;
 
 }SysRunParamObj, *SysRunParamHandle;
 
@@ -29,12 +33,12 @@ typedef struct _tagSysRunParamObj{
 /*
  *
  */
-SysRunParamHandle SystemInit();
+SysRunParamHandle SystemCreate();
 
 
 /*
  *
  */
-void SystemDeInit(SysRunParamHandle hSysRunParam);
+void SystemDestroy(SysRunParamHandle hSysRunParam);
 
 #endif /* INCLUDE_APP_H_ */

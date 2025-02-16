@@ -26,6 +26,8 @@ G2dParamHandle JsonG2dParamCreate()
 	}
 	memset(hG2dParam, 0, sizeof(G2dParamObj));
 
+	return hG2dParam;
+
 }
 
 /*

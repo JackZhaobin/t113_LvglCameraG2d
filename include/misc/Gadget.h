@@ -20,6 +20,11 @@ uint64_t HzhyGetNowUs();
 /*
  *
  */
+void HzhyShowCurrentDate();
+
+/*
+ *
+ */
 void *HzhyMalloc(uint32_t len);
 
 

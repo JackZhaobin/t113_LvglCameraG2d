@@ -7,15 +7,17 @@
 
 #include "G2dModule.h"
 
-int fd;
+int fd = 0;
 
 
+G2dCtrlHandle ghG2dCtrl = NULL;
 /*
  *
  */
 G2dCtrlHandle G2dCtrlCreate()
 {
 	G2dCtrlHandle hG2dCtrl = NULL;
+	static int    g2d_fd = 0, i = 0;
 
 	hG2dCtrl = (G2dCtrlHandle)malloc(sizeof(G2dCtrlObj));
 	if(hG2dCtrl == NULL)
@@ -23,6 +25,24 @@ G2dCtrlHandle G2dCtrlCreate()
 		dzlog_error("Malloc hG2dCtrl Failed!");
 	}
 	memset(hG2dCtrl, 0, sizeof(G2dCtrlObj));
+
+	if(i == 0)
+	{
+		g2d_fd =  open("/dev/g2d", O_RDWR);
+		if(g2d_fd <= 0)
+		{
+			dzlog_error("open /dev/g2d failed!");
+			return NULL;
+		}
+
+		dzlog_info("open /dev/g2d success, open time[%d], fd = %d", i, g2d_fd);
+		i++;
+
+		hG2dCtrl->g2d_fd  = g2d_fd;
+
+		ghG2dCtrl = hG2dCtrl;
+	}
+
 
 	return hG2dCtrl;
 }
@@ -34,6 +54,18 @@ void G2dCtrlDestroy(G2dCtrlHandle hG2dCtrl)
 {
 	SAFT_FREE(hG2dCtrl);
 }
+
+
+
+int ion_open(void)
+{
+	int fd = open("/dev/ion", O_RDONLY | O_CLOEXEC);
+	if (fd < 0)
+		printf("open ion device failed!%s\n", strerror(errno));
+	printf("[%s]: success fd = %d\n", __func__, fd);
+	return fd;
+}
+
 
 
 /*
@@ -57,7 +89,19 @@ int ion_memory_request(struct ion_info *ion, int mem_size)
 {
 	struct ion_allocation_data data;
 	int ret = -1;
-	int ion_fd = fd;
+	int ion_fd;
+
+	if(ghG2dCtrl->ion_fd <= 0)
+	{
+		ghG2dCtrl->ion_fd = ion_open();
+		if (ghG2dCtrl->ion_fd < 0)
+		{
+
+			dzlog_error("Error to ion_open!");
+			return -1;
+		}
+	}
+	ion_fd = ghG2dCtrl->ion_fd;
 
 
 	printf("%s(%d): ion_fd %d\n", __func__, __LINE__, ion_fd);
@@ -136,8 +180,8 @@ int G2dCtrlInit(G2dCtrlHandle hG2dCtrl, G2dModeSettingHandle hG2dModeSetting)
 	hG2dCtrl->info.blt.dst_image_h.clip_rect.h = hG2dModeSetting->dst_image_h_clip_rect_h;
 
 
-	in_size  = hG2dCtrl->info.blt.src_image_h.width * hG2dCtrl->info.blt.src_image_h.height * 4;
-	out_size = hG2dCtrl->info.blt.dst_image_h.width * hG2dCtrl->info.blt.dst_image_h.height * 4;
+	in_size  = hG2dCtrl->info.blt.src_image_h.width * hG2dCtrl->info.blt.src_image_h.height * 2;
+	out_size = hG2dCtrl->info.blt.dst_image_h.width * hG2dCtrl->info.blt.dst_image_h.height * 3;
 
 	src_fd = ion_memory_request(&hG2dCtrl->src_ion, in_size);
 	dst_fd = ion_memory_request(&hG2dCtrl->dst_ion, out_size);
@@ -151,27 +195,16 @@ int G2dCtrlInit(G2dCtrlHandle hG2dCtrl, G2dModeSettingHandle hG2dModeSetting)
 	hG2dCtrl->out_size = out_size;
 
 
-	if(i == 0)
-	{
-		g2d_fd =  open("/dev/g2d", O_RDWR);
-		if(g2d_fd <= 0)
-		{
-			dzlog_error("open /dev/g2d failed!");
-			return NULL;
-		}
 
-		dzlog_info("open /dev/g2d success, open time[%d]", i);
-		i++;
-		fd =  g2d_fd;
-	}
-
-	hG2dCtrl->g2d_fd  = g2d_fd;
 
 
 	return ret;
 }
 
 
+/*
+ *
+ */
 int G2dCtrlDeinit(G2dCtrlHandle hG2dCtrl)
 {
 	int ret;
@@ -192,8 +225,9 @@ int G2dCtrlDeinit(G2dCtrlHandle hG2dCtrl)
 	return ret;
 }
 
+
 /*
- *
+ * 填充hG2dCtrl->src_ion.virt_addr
  */
 int G2dCtrlUpdateSrc(G2dCtrlHandle hG2dCtrl, uint8_t *data, uint32_t size)
 {
@@ -209,6 +243,7 @@ int G2dCtrlUpdateSrc(G2dCtrlHandle hG2dCtrl, uint8_t *data, uint32_t size)
 
 	return ret;
 }
+
 
 /*
  *
@@ -231,4 +266,19 @@ int G2dCtrlBlt(G2dCtrlHandle hG2dCtrl)
 	}
 
 	return ret;
+}
+
+void  G2dCleanUp(G2dCtrlHandle hG2dCtrl)
+{
+	munmap(hG2dCtrl->dst_ion.virt_addr, hG2dCtrl->out_size );
+	ion_memory_release(hG2dCtrl->info.blt.dst_image_h.fd);
+
+	munmap(hG2dCtrl->src_ion.virt_addr, hG2dCtrl->in_size );
+	ion_memory_release(hG2dCtrl->info.blt.src_image_h.fd);
+
+	close(hG2dCtrl->ion_fd);
+	close(hG2dCtrl->g2d_fd);
+
+	dzlog_info("G2dCleanUp ...");
+
 }

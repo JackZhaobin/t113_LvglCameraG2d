@@ -7,6 +7,28 @@
 #include "RunUsbCameraThrd.h"
 #include "App.h"
 
+SysRunParamHandle      ghSysRunParam = NULL;
+
+// 清理函数
+void cleanup()
+{
+
+	dzlog_info("Cleaning up...\n");
+	if(ghSysRunParam != NULL)
+	{
+		G2dCtrlHandle        hG2dCtrl = ghSysRunParam->hG2dCtrl[0];
+		G2dCleanUp(hG2dCtrl);
+	}
+
+    // 可以在此处添加资源释放代码，如关闭文件、释放内存等
+}
+
+// 信号处理函数
+void signal_handler(int signum) {
+	dzlog_error("KILLED %d\n", signum);
+    cleanup();  // 执行清理操作
+    exit(signum);  // 退出程序，传递信号值
+}
 
 
 int main()
@@ -19,6 +41,10 @@ int main()
 	pthread_t	 		   tid[MAX_THRD_NUMB];
 	SysRunParamHandle      hSysRunParam = NULL;
 
+
+
+
+
 	iError = dzlog_init("./zlog.conf", "HzhyDzlog");
 	if(iError < 0)
 	{
@@ -26,14 +52,22 @@ int main()
 		return -1;
 	}
 
-	hSysRunParam = SystemInit();
+	HzhyShowCurrentDate();
+	// 注册正常退出时执行的清理函数
+	atexit(cleanup);
+
+	// 注册异常信号处理函数
+	signal(SIGSEGV, signal_handler);  // 捕获段错误（Segmentation Fault）
+	signal(SIGABRT, signal_handler);  // 捕获程序中止信号
+
+	hSysRunParam = SystemCreate();
 
 	/**/
-	if (pthread_create(&tid[uiThrdCnt++], NULL, RunLvglThrdFxn, (void *)hSysRunParam) < 0)
-	{
-		dzlog_error( "Failure to create thread");
-		return -5;
-	}
+//	if (pthread_create(&tid[uiThrdCnt++], NULL, RunLvglThrdFxn, (void *)hSysRunParam) < 0)
+//	{
+//		dzlog_error( "Failure to create thread");
+//		return -5;
+//	}
 
 	/*
 	 *
@@ -47,11 +81,11 @@ int main()
 	/*
 	 *
 	 */
-	if (pthread_create(&tid[uiThrdCnt++], NULL, RunDvpCameraThrdFxn, (void *)hSysRunParam) < 0)
-	{
-		dzlog_error( "Failure to create thread");
-		return -5;
-	}
+//	if (pthread_create(&tid[uiThrdCnt++], NULL, RunDvpCameraThrdFxn, (void *)hSysRunParam) < 0)
+//	{
+//		dzlog_error( "Failure to create thread");
+//		return -5;
+//	}
 
 
 	/*
@@ -62,6 +96,9 @@ int main()
 		dzlog_error( "Failure to create thread");
 		return -5;
 	}
+
+	sleep(5);
+	ghSysRunParam = hSysRunParam;
 
 	/*等待线程退出*/
 	for(i=0; i<uiThrdCnt; i++)

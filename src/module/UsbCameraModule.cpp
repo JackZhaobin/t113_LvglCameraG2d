@@ -51,7 +51,12 @@ int UsbCameraInit(UsbCameraHandle hUsbCamera)
 	USB_DEVICE_INFO     m_aDevInfo[MAX_USB_DEV_LEN] = {0};
 	int                 m_iDevNum = 0;
 
-	if (!USB_Init())
+
+
+	dzlog_info("Usb camera verison: %d", USB_GetSDKVersion());
+
+	ret = USB_Init();
+	if (ret <= 0 )
 	{
 		DWORD dwError = USB_GetLastError();
 		dzlog_error("FAILED USB_Init() ErrorCode = [%d], ErrorMsg = [%s]\r\n", dwError, USB_GetErrorMsg(dwError));
@@ -62,15 +67,16 @@ int UsbCameraInit(UsbCameraHandle hUsbCamera)
 		dzlog_info("SUCCESS USB_Init()");
 	}
 
-
+	sleep(3);
 	m_iDevNum = USB_GetDeviceCount();
 	dzlog_info("DeviceCount %d", m_iDevNum);
 
 
-    if (0 == m_iDevNum)
+    if (m_iDevNum <= 0)
 	{
-    	dzlog_error("FAILED USB_EnumDevices()  DeviceCount %d", m_iDevNum);
+    	dzlog_error("FAILED USB_EnumDevices()  DeviceCount %d,  err[%d]", m_iDevNum, USB_GetLastError());
 		ret = -2;
+		return ret;
 	}
 	if (USB_EnumDevices(m_iDevNum, &m_aDevInfo[0]))
 	{
@@ -81,6 +87,7 @@ int UsbCameraInit(UsbCameraHandle hUsbCamera)
 	{
 		dzlog_error("failed USB_EnumDevices() err[%d]", USB_GetLastError());
 		ret = -3;
+		return ret;
 	}
 
 	/*
@@ -131,12 +138,14 @@ int UsbCameraLogin(UsbCameraHandle hUsbCamera)
 	if (USB_INVALID_USERID == m_lUserID)
 	{
 		DWORD dwError = USB_GetLastError();
-		dzlog_error("FAILED USB_Login() ErrorCode = [%d], ErrorMsg = [%s]\", dwError, USB_GetErrorMsg(dwError)");
+		//dzlog_error("FAILED USB_Login() ErrorCode = [%d], ErrorMsg = [%s]\", dwError, USB_GetErrorMsg(dwError));
 	}
 	else
 	{
-		dzlog_info("SUCCESS USB_Login() \r\nDevice Register Information:\r\n Deviec Name:%s\r\n Device Serial Number:%s", struDeviceRegRes.szDeviceName, struDeviceRegRes.szSerialNumber);
-		dzlog_info("error code [%d]", USB_GetLastError()); //缺陷测试
+		//dzlog_info("SUCCESS USB_Login() \r\nDevice Register Information:\r\n Deviec Name:%s\r\n Device Serial Number:%s", struDeviceRegRes.szDeviceName, struDeviceRegRes.szSerialNumber);
+
+		dzlog_info("USB_Login success!"); //缺陷测试
+		//dzlog_info("error code [%d]", USB_GetLastError()); //缺陷测试
 	}
 
 
@@ -146,10 +155,6 @@ int UsbCameraLogin(UsbCameraHandle hUsbCamera)
 
 	return ret;
 }
-
-
-
-
 
 
 /*
@@ -175,14 +180,14 @@ int UsbCameraStreamOn(UsbCameraHandle hUsbCamera, fnStreamCallBack   DeviceCallB
 	struConfigInputInfo2.lpInBuffer = &struVideoParam;
 	struConfigInputInfo2.dwInBufferSize = sizeof(struVideoParam);
 
-	printf("StreamCallback m_lUserID [%d]", hUsbCamera->m_lUserID);
+	dzlog_info("StreamCallback m_lUserID [%d]", hUsbCamera->m_lUserID);
 	if (USB_SetDeviceConfig(hUsbCamera->m_lUserID, USB_SET_VIDEO_PARAM, &struConfigInputInfo2, &struConfigOutputInfo2))
 	{
-		printf("SUCCESS USB_SetDeviceConfig()  USB_SET_VIDEO_PARAM\r\n");
+		dzlog_info("SUCCESS USB_SetDeviceConfig()  USB_SET_VIDEO_PARAM");
 	}
 	else
 	{
-		printf("failed USB_SetDeviceConfig() USB_SET_VIDEO_PARAM err[%d]\r\n", USB_GetLastError());
+		dzlog_error("failed USB_SetDeviceConfig() USB_SET_VIDEO_PARAM err[%d]", USB_GetLastError());
 		USB_Logout(hUsbCamera->m_lUserID);
 		USB_Cleanup();
 		sleep(1);
@@ -198,6 +203,15 @@ int UsbCameraStreamOn(UsbCameraHandle hUsbCamera, fnStreamCallBack   DeviceCallB
 	struDecCbInfo.funcStreamCallBack = fnStreamCallBack(DeviceCallBack);
 	struDecCbInfo.dwSize = sizeof(struDecCbInfo);
 	hUsbCamera->m_iCallBackChannel = USB_StartStreamCallback(hUsbCamera->m_lUserID, &struDecCbInfo);
+	if (hUsbCamera->m_iCallBackChannel < 0)
+	{
+		dzlog_error("Set Device Stream Callback Parameters Failed, errorcode [%d]", USB_GetLastError());
+		return -1;
+	}
+	else
+	{
+		dzlog_info("USB_StartStreamCallback() ok");
+	}
 
 
 	return ret;

@@ -9,7 +9,7 @@
 
 
 
-SysRunParamHandle SystemInit()
+SysRunParamHandle SystemCreate()
 {
 
 	SysRunParamHandle hSysRunParam = NULL;
@@ -21,7 +21,6 @@ SysRunParamHandle SystemInit()
 	}
 	memset(hSysRunParam, 0, sizeof(SysRunParamObj));
 
-
 	for(int i = 0; i < MAX_G2D_NUM; i++)
 	{
 		hSysRunParam->hG2dCtrl[i] = G2dCtrlCreate();
@@ -29,15 +28,14 @@ SysRunParamHandle SystemInit()
 
 
 	hSysRunParam->hUsbCamera = UsbCameraCreate();
+	hSysRunParam->hMbxVideo  = VideoMsgBufCreate(MBX_VIDEO_MSG_NUM);
 
 
 	return hSysRunParam;
-
-
 }
 
 
-void SystemDeInit(SysRunParamHandle hSysRunParam)
+void SystemDestroy(SysRunParamHandle hSysRunParam)
 {
 
 	if(hSysRunParam != NULL)
