@@ -43,10 +43,10 @@ typedef struct _tagG2dModeSettingObj{
 typedef struct _tagG2dParamObj
 {
 
-#define MAX_G2D_NUM   (1)
+#define MAX_G2D_PARSE_NUM   (1)
 
 	uint16_t            num;
-	G2dModeSettingObj   mG2dModeSetting[MAX_G2D_NUM];
+	G2dModeSettingObj   mG2dModeSetting[MAX_G2D_PARSE_NUM];
 
 }G2dParamObj, *G2dParamHandle;
 

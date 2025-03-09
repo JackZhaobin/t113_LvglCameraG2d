@@ -35,7 +35,7 @@ void *PeriodEventThrdFxn(void *arg)
 	G2dCtrlInit(hG2dCtrl, &hG2dParam->mG2dModeSetting[0]);
 
 
-	system("rm -rf g2d_1024_600_rgb.bin");
+	//system("rm -rf g2d_1024_600_rgb.bin");
 	dzlog_info("step into  PeriodEventThrdFxn loop");
 
 	while(1)

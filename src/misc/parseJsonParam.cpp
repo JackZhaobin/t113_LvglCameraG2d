@@ -106,8 +106,8 @@ int GetG2dCfgInfViaJson(cJSON *hJson, G2dParamHandle hG2dParam)
 		return -2;
 
 	num = cJSON_GetArraySize(item);
-	if(num >= MAX_G2D_NUM)
-		num = MAX_G2D_NUM;
+	if(num >= MAX_G2D_PARSE_NUM)
+		num = MAX_G2D_PARSE_NUM;
 
 	hG2dParam->num = num;
 

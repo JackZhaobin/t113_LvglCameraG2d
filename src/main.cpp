@@ -42,7 +42,7 @@ int main()
 	SysRunParamHandle      hSysRunParam = NULL;
 
 
-
+	printf( "verison : 2025-03-02v01  \n");
 
 
 	iError = dzlog_init("./zlog.conf", "HzhyDzlog");
@@ -63,20 +63,20 @@ int main()
 	hSysRunParam = SystemCreate();
 
 	/**/
-//	if (pthread_create(&tid[uiThrdCnt++], NULL, RunLvglThrdFxn, (void *)hSysRunParam) < 0)
-//	{
-//		dzlog_error( "Failure to create thread");
-//		return -5;
-//	}
-
-	/*
-	 *
-	 */
-	if (pthread_create(&tid[uiThrdCnt++], NULL, PeriodEventThrdFxn, (void *)hSysRunParam) < 0)
+	if (pthread_create(&tid[uiThrdCnt++], NULL, RunLvglThrdFxn, (void *)hSysRunParam) < 0)
 	{
 		dzlog_error( "Failure to create thread");
 		return -5;
 	}
+
+	/*
+	 *
+	 */
+//	if (pthread_create(&tid[uiThrdCnt++], NULL, PeriodEventThrdFxn, (void *)hSysRunParam) < 0)
+//	{
+//		dzlog_error( "Failure to create thread");
+//		return -5;
+//	}
 
 	/*
 	 *
@@ -97,9 +97,11 @@ int main()
 		return -5;
 	}
 
+	dzlog_info( "");
 	sleep(5);
 	ghSysRunParam = hSysRunParam;
 
+	dzlog_info("");
 	/*等待线程退出*/
 	for(i=0; i<uiThrdCnt; i++)
 	{

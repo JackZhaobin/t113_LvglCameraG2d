@@ -181,7 +181,8 @@ int G2dCtrlInit(G2dCtrlHandle hG2dCtrl, G2dModeSettingHandle hG2dModeSetting)
 
 
 	in_size  = hG2dCtrl->info.blt.src_image_h.width * hG2dCtrl->info.blt.src_image_h.height * 2;
-	out_size = hG2dCtrl->info.blt.dst_image_h.width * hG2dCtrl->info.blt.dst_image_h.height * 3;
+	//out_size = hG2dCtrl->info.blt.dst_image_h.width * hG2dCtrl->info.blt.dst_image_h.height * 3;
+	out_size = hG2dCtrl->info.blt.dst_image_h.width * hG2dCtrl->info.blt.dst_image_h.height * 4;
 
 	src_fd = ion_memory_request(&hG2dCtrl->src_ion, in_size);
 	dst_fd = ion_memory_request(&hG2dCtrl->dst_ion, out_size);
