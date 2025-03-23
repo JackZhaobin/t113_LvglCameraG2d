@@ -43,7 +43,7 @@ struct buffer
 /*
  *
  */
-typedef struct DvpCameraParamObj {
+typedef struct DvpCameraParamObj_ {
 	int camera_index;
 	int videofd;
 	unsigned char isDefault;
@@ -67,7 +67,28 @@ typedef struct DvpCameraParamObj {
 	unsigned int pixelformat;
 	//ConverFunc ToRGB24;
 	enum v4l2_memory memory;
+
+	/*hzhy add 2025-03-09*/
+	//struct v4l2_buffer buf;
+
 } DvpCameraParamObj, *DvpCameraParamHandle;
 
+
+/*
+ *
+ */
+DvpCameraParamHandle DvpCameraInit();
+
+
+/*
+ *
+ */
+int DvpCameraStreamOn(DvpCameraParamHandle hCameraParam);
+
+
+/*
+ *
+ */
+int DvpCameraDeInit(DvpCameraParamHandle hCameraParam);
 
 #endif /* INCLUDE_MODULE_DVPCAMERAMODULE_H_ */
