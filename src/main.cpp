@@ -16,7 +16,7 @@ void cleanup()
 	dzlog_info("Cleaning up...\n");
 	if(ghSysRunParam != NULL)
 	{
-		G2dCtrlHandle        hG2dCtrl = ghSysRunParam->hG2dCtrl[0];
+		G2dCtrlHandle        hG2dCtrl = ghSysRunParam->hG2dCtrl;
 		G2dCleanUp(hG2dCtrl);
 	}
 
@@ -27,7 +27,13 @@ void cleanup()
 void signal_handler(int signum) {
 	dzlog_error("KILLED %d\n", signum);
     cleanup();  // 执行清理操作
-    exit(signum);  // 退出程序，传递信号值
+   // exit(signum);  // 退出程序，传递信号值
+
+    // 取消当前信号的处理程序
+    signal(signum, SIG_DFL);
+    
+    // 重新引发同样的信号
+    raise(signum);
 }
 
 

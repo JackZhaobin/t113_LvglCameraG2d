@@ -21,7 +21,8 @@ typedef struct _tagSysRunParamObj{
 
 
 	G2dParamObj          mG2dParam;
-	G2dCtrlHandle        hG2dCtrl[MAX_G2D_NUM];
+	//G2dCtrlHandle        hG2dCtrl[MAX_G2D_NUM];
+	G2dCtrlHandle        hG2dCtrl;
 	DvpCameraParamHandle hDvpCameraParam;
 	UsbCameraHandle      hUsbCamera;
 

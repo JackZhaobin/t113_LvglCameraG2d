@@ -269,6 +269,7 @@ int DvpCameraStreamOn(DvpCameraParamHandle hCameraParam)
 	fd_set fds;
 
 	type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE;
+	dzlog_info(" VIDIOC_STREAMON");
 	if (ioctl(hCameraParam->videofd, VIDIOC_STREAMON, &type) == -1)
 	{
 		dzlog_error(" VIDIOC_STREAMON error! %s\n", strerror(errno));
@@ -295,7 +296,7 @@ int DvpCameraStreamOn(DvpCameraParamHandle hCameraParam)
 	}
 
 
-
+#if  0
 	while(i++ < 10)
 	{
 
@@ -342,7 +343,7 @@ int DvpCameraStreamOn(DvpCameraParamHandle hCameraParam)
 		else
 			dzlog_error("*****QBUF FAIL*****\n");
 	}
-
+#endif
 
 	return ret;
 }
@@ -357,8 +358,11 @@ int DvpCameraDeInit(DvpCameraParamHandle hCameraParam)
 	struct v4l2_buffer  buf;
 	enum v4l2_buf_type  type;
 
+	dzlog_info(" DvpCameraDeInit  ...");
+
 
 	type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE;
+	dzlog_info(" VIDIOC_STREAMOFF");
 	if (ioctl(hCameraParam->videofd, VIDIOC_STREAMOFF, &type) == -1)
 	{
 		dzlog_info(" VIDIOC_STREAMOFF error! %s\n", strerror(errno));

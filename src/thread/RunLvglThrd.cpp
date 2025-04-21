@@ -53,6 +53,7 @@ void *LvglTimerThrdFxn(void* arg)
 	{
 		 lv_timer_handler();
 		 usleep(5000);
+		 dzlog_info("");
 	}
 
 	return NULL;
@@ -67,7 +68,7 @@ void *RunLvglThrdFxn(void *arg)
 	SysRunParamHandle  hSysRunParam = (SysRunParamHandle)arg;
 	MbxVideoHandle     hMbxVideo    = hSysRunParam->hMbxVideo;
 	G2dParamHandle     hG2dParam    = &hSysRunParam->mG2dParam;
-	G2dCtrlHandle        hG2dCtrl   = hSysRunParam->hG2dCtrl[0];
+	G2dCtrlHandle        hG2dCtrl   = hSysRunParam->hG2dCtrl;
 
 
 	pthread_t	 		   tid;
@@ -77,13 +78,16 @@ void *RunLvglThrdFxn(void *arg)
 	struct timespec    start, end; // 定义起始和结束时间
 	double             elapsed_time;
 
+	eCAP_DATA_TYPE     capDataType; 
+
 
 	dzlog_info("");
 	/*获取G2D 参数*/
 	GetG2dConfigParam(hG2dParam);
 
 
-	G2dCtrlInit(hG2dCtrl, &hG2dParam->mG2dModeSetting[0]);
+	G2dCtrlInit(&hG2dCtrl->mG2dFeature[G2D_CTRL_USB_CAMERA], &hG2dParam->mG2dModeSetting[G2D_JSON_USB_CAMERA]);
+	G2dCtrlInit(&hG2dCtrl->mG2dFeature[G2D_CTRL_DVP_CAMERA], &hG2dParam->mG2dModeSetting[G2D_JSON_DVP_CAMERA]);
 
 
 
@@ -173,6 +177,7 @@ void *RunLvglThrdFxn(void *arg)
 //   img_dsc_true_color.data = (uint8_t *)testBuf;
 //
 //
+	dzlog_info("");
 #if 1
 
    lv_obj_t * img = lv_img_create(lv_scr_act());
@@ -190,6 +195,8 @@ void *RunLvglThrdFxn(void *arg)
    lv_img_set_src(img, &img_dsc_raw);
 #endif
 
+	dzlog_info("");
+
 
    // 3. 设置图像数据
    //lv_img_set_src(img, &img_dsc_true_color);
@@ -197,21 +204,24 @@ void *RunLvglThrdFxn(void *arg)
    // 4. 可选：设置图像位置
    lv_obj_align(img, LV_ALIGN_CENTER, 0, 0);
 
-
+   dzlog_info("");
 #endif
 
+	dzlog_info("");
    	if (pthread_create(&tid, NULL, LvglTimerThrdFxn, NULL) < 0)
    	{
    		dzlog_error( "Failure to create thread");
    		return NULL;
    	}
 
+	dzlog_info("");
+
    //	pthread_join(tid, NULL);
 
-
+   
     while(1)
     {
-
+		dzlog_info("");
     	ret = MBX_pend(hMbxVideo->mbx_src2dst, (void **)&hVideoFrame);
 		if(ret == MBX_OK)
 		{
@@ -219,8 +229,23 @@ void *RunLvglThrdFxn(void *arg)
 			clock_gettime(CLOCK_MONOTONIC, &start);
 			/*   */
 
-			memcpy(hG2dCtrl->src_ion.virt_addr, hVideoFrame->buf, hVideoFrame->u32DataLen);
-			G2dCtrlBlt(hG2dCtrl);
+			/*这个是USB的*/
+			//memcpy(hG2dCtrl->mG2dFeature[G2D_CTRL_USB_CAMERA].src_ion.virt_addr, hVideoFrame->buf, hVideoFrame->u32DataLen);
+			//G2dCtrlBlt(hG2dCtrl, G2D_CTRL_USB_CAMERA);
+
+
+			/*这个是DVP的*/
+			//memcpy(hG2dCtrl->mG2dFeature[G2D_CTRL_USB_CAMERA].src_ion.virt_addr, hVideoFrame->buf, hVideoFrame->u32DataLen);
+			//G2dCtrlBlt(hG2dCtrl, G2D_CTRL_USB_CAMERA);
+
+
+			
+			capDataType = hVideoFrame->capDataType;
+
+			dzlog_info("capDataType = %d, hVideoFrame->buf = %p, hVideoFrame->u32DataLen = %d", capDataType, hVideoFrame->buf, hVideoFrame->u32DataLen);
+			memcpy(hG2dCtrl->mG2dFeature[capDataType].src_ion.virt_addr, hVideoFrame->buf, hVideoFrame->u32DataLen);
+			G2dCtrlBlt(hG2dCtrl, (eG2D_CTRL_CAMERA_TYPE)capDataType);
+
 
 			clock_gettime(CLOCK_MONOTONIC, &end);
 			elapsed_time = (end.tv_sec - start.tv_sec) + (end.tv_nsec - start.tv_nsec) / 1e9;
@@ -236,10 +261,24 @@ void *RunLvglThrdFxn(void *arg)
 			/*会导致延时  会出现无法正常消费的情况*/
 			if(cnt % 100 == 0)
 			{
-				writeFile("g2d_1024_600_argb_20250112v01.bin", hG2dCtrl->dst_ion.virt_addr, 1024*600*4);
+				//writeFile("g2d_1024_600_argb_20250330v01.bin", hG2dCtrl->mG2dFeature[capDataType].dst_ion.virt_addr, 1024*600*4);
+			}
+			dzlog_info("capDataType = %d", capDataType);
+			dzlog_info("dst_ion.virt_addr = %p", hG2dCtrl->mG2dFeature[capDataType].dst_ion.virt_addr);
+
+
+			if (hG2dCtrl && hG2dCtrl->mG2dFeature[capDataType].dst_ion.virt_addr)
+			{
+				img_dsc_raw.data = hG2dCtrl->mG2dFeature[capDataType].dst_ion.virt_addr;
+				lv_obj_invalidate(img);
+
+			}
+			else
+			{
+				dzlog_error("Invalid pointer detected!");
 			}
 
-			img_dsc_raw.data = hG2dCtrl->dst_ion.virt_addr;
+			
 
 			//rgb_b = (uint8_t *)hG2dCtrl->dst_ion.virt_addr;
 
@@ -252,7 +291,7 @@ void *RunLvglThrdFxn(void *arg)
 	//		elapsed_time = (end.tv_sec - start.tv_sec) + (end.tv_nsec - start.tv_nsec) / 1e9;
 	//		dzlog_info("lv_color_make take times: %.9fs, cnt = %d", elapsed_time, cnt);
 
-			lv_obj_invalidate(img);
+		
 
 			now = time(NULL);
 			tm_info = localtime(&now);
@@ -287,7 +326,8 @@ void *RunLvglThrdFxn(void *arg)
 		}
 		else
 		{
-			dzlog_warn("Has no valid mailbox from mbx_dst2src, Empty");
+			usleep(1000000);
+			dzlog_warn("Has no valid mailbox from mbx_dst2src, Empty, sleep...");
 		}
 
     }

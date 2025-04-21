@@ -62,6 +62,8 @@ void __stdcall DeviceCallBack(LONG handle, USB_FRAME_INFO *pFrameInfo, void* pUs
 		{
 			hVideoFrame->u32DataLen =  pFrameInfo->dwBufSize;
 			memcpy(hVideoFrame->buf, pFrameInfo->pBuf, pFrameInfo->dwBufSize);
+			hVideoFrame->capDataType = CAP_DATA_USB;
+
 
 			ret = MBX_post(ghMbxVideo->mbx_src2dst, hVideoFrame, 0);
 			if(ret != MBX_OK)

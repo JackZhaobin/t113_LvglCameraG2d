@@ -17,7 +17,8 @@ OBJ_DIR := $(ROOT_DIR)/obj
 # 最终生成的可执行文件
 #BIN := $(ROOT_DIR)/lvgl_app
 #BIN := $(ROOT_DIR)/lvgl_app_argb_0302v02
-BIN := $(ROOT_DIR)/lvgl_app_dvp_0323v02
+#BIN := $(ROOT_DIR)/lvgl_app_dvp_0323v02
+BIN := $(ROOT_DIR)/lvgl_app_dvp_0420v06
 
 ##################
 #添加lib目录

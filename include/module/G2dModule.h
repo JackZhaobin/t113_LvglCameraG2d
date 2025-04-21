@@ -19,12 +19,11 @@ typedef enum _tagG2D_CTRL_TypeObj{
 	G2D_CTRL_USB_CAMERA = 0,
 	G2D_CTRL_DVP_CAMERA = 1,
 	G2D_CTRL_TOTAL
-}eG2D_CTRL_TYPE;
+}eG2D_CTRL_CAMERA_TYPE;
 
-typedef struct _tagG2dCtrlObj{
 
-	int             g2d_fd;
-	int             ion_fd;
+typedef struct _tagG2dFeatureObj{
+
 	int             is_lbc;
 	g2d_lbc_rot     info;
 	struct ion_info src_ion;
@@ -32,6 +31,17 @@ typedef struct _tagG2dCtrlObj{
 
 	uint32_t 	 	in_size;
 	uint32_t     	out_size;
+
+	bool            usedFlag;
+
+}G2dFeatureObj, *G2dFeatureHandle;
+
+
+typedef struct _tagG2dCtrlObj{
+
+	int             g2d_fd;
+	int             ion_fd;
+	G2dFeatureObj   mG2dFeature[G2D_CTRL_TOTAL];
 
 }G2dCtrlObj, *G2dCtrlHandle;
 
@@ -51,7 +61,13 @@ void G2dCtrlDestroy(G2dCtrlHandle hG2dCtrl);
 /*
  *
  */
-int G2dCtrlInit(G2dCtrlHandle hG2dCtrl, G2dModeSettingHandle hG2dModeSetting);
+int G2dCtrlInit(G2dFeatureHandle hG2dFeature, G2dModeSettingHandle hG2dModeSetting);
+
+
+/*
+ *
+ */
+int G2dFeatureDeinit(G2dFeatureHandle hG2dFeature);
 
 
 /*
@@ -60,17 +76,12 @@ int G2dCtrlInit(G2dCtrlHandle hG2dCtrl, G2dModeSettingHandle hG2dModeSetting);
 int G2dCtrlDeinit(G2dCtrlHandle hG2dCtrl);
 
 
-/*
- *
- */
-int G2dCtrlUpdateSrc(G2dCtrlHandle hG2dCtrl, uint8_t *data, uint32_t size);
 
 
 /*
  *
  */
-int G2dCtrlBlt(G2dCtrlHandle hG2dCtrl);
-
+int G2dCtrlBlt(G2dCtrlHandle hG2dCtrl, eG2D_CTRL_CAMERA_TYPE  g2d_camera_type);
 
 /*
  *

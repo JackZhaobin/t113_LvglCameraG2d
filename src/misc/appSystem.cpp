@@ -21,10 +21,13 @@ SysRunParamHandle SystemCreate()
 	}
 	memset(hSysRunParam, 0, sizeof(SysRunParamObj));
 
-	for(int i = 0; i < MAX_G2D_NUM; i++)
-	{
-		hSysRunParam->hG2dCtrl[i] = G2dCtrlCreate();
-	}
+	// for(int i = 0; i < MAX_G2D_NUM; i++)
+	// {
+	// 	hSysRunParam->hG2dCtrl[i] = G2dCtrlCreate();
+	// }
+
+
+	hSysRunParam->hG2dCtrl = G2dCtrlCreate();
 
 
 	hSysRunParam->hUsbCamera = UsbCameraCreate();
@@ -40,10 +43,11 @@ void SystemDestroy(SysRunParamHandle hSysRunParam)
 
 	if(hSysRunParam != NULL)
 	{
-		for(int i = 0; i < MAX_G2D_NUM; i++)
-		{
-			G2dCtrlDestroy(hSysRunParam->hG2dCtrl[i]);
-		}
+		// for(int i = 0; i < MAX_G2D_NUM; i++)
+		// {
+		// 	G2dCtrlDestroy(hSysRunParam->hG2dCtrl[i]);
+		// }
+		G2dCtrlDestroy(hSysRunParam->hG2dCtrl);
 		UsbCameraDestroy(hSysRunParam->hUsbCamera);
 	}
 

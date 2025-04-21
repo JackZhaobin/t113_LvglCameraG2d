@@ -11,13 +11,10 @@
 
 #include"Mbx.h"
 
-typedef enum _tagSocketDataTypeObj{
-	SOCKET_DATA_HEART = 0,
-	SOCKET_DATA_MIC  = 1,
-	SOCKET_DATA_ALG  = 2,
-	SOCKET_DATA_CTRL = 3,
-	SOCKET_DATA_TOTAL
-}eSOCKET_TYPE;
+typedef enum _tagCapDataTypeObj{
+	CAP_DATA_USB = 0,
+	CAP_DATA_DVP  = 1,
+}eCAP_DATA_TYPE;
 
 
 /*
@@ -30,7 +27,8 @@ typedef struct	_tagVideoFrameObj
 
 	unsigned int 	 u32DataLen;                 //buf有效数据长度
 	char 			 buf[HZHY_SOCKET_MAX_LEN];   //buf缓冲区
-	eSOCKET_TYPE     socketType;                 //数据类型
+	eCAP_DATA_TYPE   capDataType;                 //数据类型
+
 
 }VideoFrameObj, *VideoFrameHandle;
 

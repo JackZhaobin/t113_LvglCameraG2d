@@ -37,16 +37,20 @@ typedef struct _tagG2dModeSettingObj{
 }G2dModeSettingObj, *G2dModeSettingHandle;
 
 
+typedef enum _tagG2D_JSON_TypeObj{
+	G2D_JSON_USB_CAMERA = 0,
+	G2D_JSON_DVP_CAMERA = 1,
+	G2D_JSON_TOTAL
+}eG2D_JSON_TYPE;
+
 /*
  *
  */
 typedef struct _tagG2dParamObj
 {
 
-#define MAX_G2D_PARSE_NUM   (1)
-
 	uint16_t            num;
-	G2dModeSettingObj   mG2dModeSetting[MAX_G2D_PARSE_NUM];
+	G2dModeSettingObj   mG2dModeSetting[G2D_JSON_TOTAL];
 
 }G2dParamObj, *G2dParamHandle;
 
