@@ -53,7 +53,7 @@ void *LvglTimerThrdFxn(void* arg)
 	{
 		 lv_timer_handler();
 		 usleep(5000);
-		 dzlog_info("");
+		 //dzlog_info("");
 	}
 
 	return NULL;
@@ -80,14 +80,18 @@ void *RunLvglThrdFxn(void *arg)
 
 	eCAP_DATA_TYPE     capDataType; 
 
+	struct timeval     tv;
+	long long timestamp_now, timestamp_save;
+	int np = 0;
+
 
 	dzlog_info("");
 	/*获取G2D 参数*/
 	GetG2dConfigParam(hG2dParam);
 
 
-	G2dCtrlInit(&hG2dCtrl->mG2dFeature[G2D_CTRL_USB_CAMERA], &hG2dParam->mG2dModeSetting[G2D_JSON_USB_CAMERA]);
-	G2dCtrlInit(&hG2dCtrl->mG2dFeature[G2D_CTRL_DVP_CAMERA], &hG2dParam->mG2dModeSetting[G2D_JSON_DVP_CAMERA]);
+	//G2dCtrlInit(&hG2dCtrl->mG2dFeature[G2D_CTRL_USB_CAMERA], &hG2dParam->mG2dModeSetting[G2D_JSON_USB_CAMERA]);
+	//G2dCtrlInit(&hG2dCtrl->mG2dFeature[G2D_CTRL_DVP_CAMERA], &hG2dParam->mG2dModeSetting[G2D_JSON_DVP_CAMERA]);
 
 
 
@@ -195,7 +199,7 @@ void *RunLvglThrdFxn(void *arg)
    lv_img_set_src(img, &img_dsc_raw);
 #endif
 
-	dzlog_info("");
+	
 
 
    // 3. 设置图像数据
@@ -204,29 +208,35 @@ void *RunLvglThrdFxn(void *arg)
    // 4. 可选：设置图像位置
    lv_obj_align(img, LV_ALIGN_CENTER, 0, 0);
 
-   dzlog_info("");
+  
 #endif
 
-	dzlog_info("");
+	
    	if (pthread_create(&tid, NULL, LvglTimerThrdFxn, NULL) < 0)
    	{
    		dzlog_error( "Failure to create thread");
    		return NULL;
    	}
 
-	dzlog_info("");
+	
 
    //	pthread_join(tid, NULL);
 
    
     while(1)
     {
-		dzlog_info("");
+
+	    gettimeofday(&tv, NULL);
+		timestamp_now = secs_to_msecs(tv.tv_sec, tv.tv_usec);
+		printf("LvglTimerThrdFxn: the interval of two frames is %lld ms, np = %d\n", timestamp_now - timestamp_save, np++);
+		timestamp_save = timestamp_now;
+
+		
     	ret = MBX_pend(hMbxVideo->mbx_src2dst, (void **)&hVideoFrame);
 		if(ret == MBX_OK)
 		{
 
-			clock_gettime(CLOCK_MONOTONIC, &start);
+			
 			/*   */
 
 			/*这个是USB的*/
@@ -242,15 +252,14 @@ void *RunLvglThrdFxn(void *arg)
 			
 			capDataType = hVideoFrame->capDataType;
 
-			dzlog_info("capDataType = %d, hVideoFrame->buf = %p, hVideoFrame->u32DataLen = %d", capDataType, hVideoFrame->buf, hVideoFrame->u32DataLen);
-			memcpy(hG2dCtrl->mG2dFeature[capDataType].src_ion.virt_addr, hVideoFrame->buf, hVideoFrame->u32DataLen);
-			G2dCtrlBlt(hG2dCtrl, (eG2D_CTRL_CAMERA_TYPE)capDataType);
+		//	printf("GET :capDataType = %d, hVideoFrame->buf = %p, hVideoFrame->u32DataLen = %d, cnt = %d\n", capDataType, hVideoFrame->buf, hVideoFrame->u32DataLen, cnt++);
+		//	memcpy(hG2dCtrl->mG2dFeature[capDataType].src_ion.virt_addr, hVideoFrame->buf, hVideoFrame->u32DataLen);
+		//	G2dCtrlBlt(hG2dCtrl, (eG2D_CTRL_CAMERA_TYPE)capDataType);
 
 
-			clock_gettime(CLOCK_MONOTONIC, &end);
-			elapsed_time = (end.tv_sec - start.tv_sec) + (end.tv_nsec - start.tv_nsec) / 1e9;
+		
 
-
+#if 0
 
 			//if(cnt++ % 100 == 0)
 			{
@@ -277,7 +286,7 @@ void *RunLvglThrdFxn(void *arg)
 			{
 				dzlog_error("Invalid pointer detected!");
 			}
-
+#endif
 			
 
 			//rgb_b = (uint8_t *)hG2dCtrl->dst_ion.virt_addr;
@@ -293,15 +302,6 @@ void *RunLvglThrdFxn(void *arg)
 
 		
 
-			now = time(NULL);
-			tm_info = localtime(&now);
-			dzlog_info("LVGL thread currentDate: %04d-%02d-%02d %02d:%02d:%02d\n",
-								tm_info->tm_year + 1900, // 年份（从1900年开始计数）
-								tm_info->tm_mon + 1,     // 月份（0-11，需要加1）
-								tm_info->tm_mday,        // 日期
-								tm_info->tm_hour,        // 小时
-								tm_info->tm_min,         // 分钟
-								tm_info->tm_sec);
 
 
 			//lv_img_set_src(img, &img_dsc_true_color);
@@ -321,13 +321,13 @@ void *RunLvglThrdFxn(void *arg)
 			ret = MBX_post(hMbxVideo->mbx_dst2src, hVideoFrame, 0);
 			if(ret != MBX_OK)
 			{
-				dzlog_warn("Has no valid mailbox to mbx_src2dst, Full");
+				printf("Has no valid mailbox to mbx_src2dst, Full");
 			}
 		}
 		else
 		{
 			usleep(1000000);
-			dzlog_warn("Has no valid mailbox from mbx_dst2src, Empty, sleep...");
+			printf("Has no valid mailbox from mbx_dst2src, Empty, sleep...");
 		}
 
     }

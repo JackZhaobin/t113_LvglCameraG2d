@@ -83,6 +83,19 @@ DvpCameraParamHandle DvpCameraInit();
 /*
  *
  */
+long long secs_to_msecs(long secs, long usecs);
+
+
+/*
+ *
+ */
+int capture_photo(DvpCameraParamHandle camera);
+
+
+
+/*
+ *
+ */
 int DvpCameraStreamOn(DvpCameraParamHandle hCameraParam);
 
 

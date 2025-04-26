@@ -69,6 +69,7 @@ int main()
 	hSysRunParam = SystemCreate();
 
 	/**/
+	
 	if (pthread_create(&tid[uiThrdCnt++], NULL, RunLvglThrdFxn, (void *)hSysRunParam) < 0)
 	{
 		dzlog_error( "Failure to create thread");

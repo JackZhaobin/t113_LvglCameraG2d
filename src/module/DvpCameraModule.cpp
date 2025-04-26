@@ -35,27 +35,35 @@ DvpCameraParamHandle DvpCameraInit()
 	int n_buffers = 0;
 	int index = 0;
 
-	mCameraParam.camera_index = 0;
-	mCameraParam.isDefault = true;
-	mCameraParam.sensor_type = -1;
-	mCameraParam.ispId = -1;
-	mCameraParam.win_width = 640;
-	mCameraParam.win_height = 480;
-	mCameraParam.fps = 25;
-	mCameraParam.photo_num = 5; //For test
-	mCameraParam.pixelformat = V4L2_PIX_FMT_NV61;
-	mCameraParam.memory = V4L2_MEMORY_MMAP;
+	DvpCameraParamHandle camera = &mCameraParam;
 
-	mCameraParam.videofd = open(VIDEO_DEV_NODE, O_RDWR, 0);
-	if (mCameraParam.videofd < 0)
+	camera->camera_index = 0;
+	camera->isDefault = true;
+	camera->sensor_type = -1;
+	camera->ispId = -1;
+	camera->win_width = 640;
+	camera->win_height = 480;
+	camera->fps = 30;
+	camera->photo_num = 200; //For test
+	camera->pixelformat = V4L2_PIX_FMT_NV61;
+	camera->memory = V4L2_MEMORY_MMAP;
+
+	dzlog_info("1.open video");
+
+	/*1.open video*/
+	camera->videofd = open(VIDEO_DEV_NODE, O_RDWR, 0);
+	if (camera->videofd < 0)
 	{
 		dzlog_info(" open %s fail!!!\n", VIDEO_DEV_NODE);
 
 		return -1;
 	}
 
+	dzlog_info("2.query cap");
+	
+	/*2. query*/
 	memset(&cap, 0, sizeof(cap));
-	if (ioctl(mCameraParam.videofd, VIDIOC_QUERYCAP, &cap) < 0) {
+	if (ioctl(camera->videofd, VIDIOC_QUERYCAP, &cap) < 0) {
 		dzlog_info(" Query device capabilities fail!!!\n");
 	} else {
 		dzlog_info(" Querey device capabilities succeed\n");
@@ -69,185 +77,401 @@ DvpCameraParamHandle DvpCameraInit()
 
 	if (cap.capabilities & V4L2_CAP_VIDEO_CAPTURE_MPLANE)
 	{
-		mCameraParam.driver_type = V4L2_CAP_VIDEO_CAPTURE_MPLANE;
+		camera->driver_type = V4L2_CAP_VIDEO_CAPTURE_MPLANE;
 	}
 	else
 	{
 		dzlog_info(" %s is not a capture device.\n", VIDEO_DEV_NODE);
-		close(mCameraParam.videofd);
+		close(camera->videofd);
 		return NULL;
 	}
 
-
+	dzlog_info("3.set input");
+	
+	/* set input */
 	memset(&inp, 0, sizeof(inp));
 	inp.index = 0;
 	inp.type = V4L2_INPUT_TYPE_CAMERA;
-	if (ioctl(mCameraParam.videofd, VIDIOC_S_INPUT, &inp) < 0) {
+	if (ioctl(camera->videofd, VIDIOC_S_INPUT, &inp) < 0) {
 		dzlog_error(" VIDIOC_S_INPUT failed! s_input: %d\n", inp.index);
-		close(mCameraParam.videofd);
+		close(camera->videofd);
 		return NULL;
 	}
 
-	dzlog_info("****************************109****************************\n");
-	/* set streaming parameters */
+	dzlog_info("4.set streaming parameters");
+
+	/*4. set streaming parameters */
 	memset(&parms, 0, sizeof(struct v4l2_streamparm));
-	if (mCameraParam.driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
+	if (camera->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
 		parms.type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE;
 	else
 		parms.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
 	parms.parm.capture.timeperframe.numerator = 1;
-	parms.parm.capture.timeperframe.denominator = mCameraParam.fps;
-	if (ioctl(mCameraParam.videofd, VIDIOC_S_PARM, &parms) < 0) {
+	parms.parm.capture.timeperframe.denominator = camera->fps;
+	if (ioctl(camera->videofd, VIDIOC_S_PARM, &parms) < 0) {
 		dzlog_error(" Setting streaming parameters failed, numerator:%d denominator:%d\n",
 			   parms.parm.capture.timeperframe.numerator,
 			   parms.parm.capture.timeperframe.denominator);
-		close(mCameraParam.videofd);
+		close(camera->videofd);
 		return NULL;
 	}
 
-	dzlog_info("****************************126****************************\n");
-	/* get streaming parameters */
+	dzlog_info("5. get streaming parameters");
+	/*5. get streaming parameters */
 	memset(&parms, 0, sizeof(struct v4l2_streamparm));
-	if (mCameraParam.driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
+	if (camera->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
 		parms.type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE;
 	else
 		parms.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
-	if (ioctl(mCameraParam.videofd, VIDIOC_G_PARM, &parms) < 0) {
+	if (ioctl(camera->videofd, VIDIOC_G_PARM, &parms) < 0) {
 		dzlog_error(" Get streaming parameters failed!\n");
 	}
 
-	/* set the data format */
+	dzlog_info("6. set the data format");
+
+	/*6. set the data format */
 	memset(&fmt, 0, sizeof(struct v4l2_format));
-	if (mCameraParam.driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE) {
+	if (camera->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE) {
 		fmt.type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE;
-		fmt.fmt.pix_mp.width = mCameraParam.win_width;
-		fmt.fmt.pix_mp.height = mCameraParam.win_height;
-		fmt.fmt.pix_mp.pixelformat = mCameraParam.pixelformat;
+		fmt.fmt.pix_mp.width = camera->win_width;
+		fmt.fmt.pix_mp.height = camera->win_height;
+		fmt.fmt.pix_mp.pixelformat = camera->pixelformat;
 		fmt.fmt.pix_mp.field = V4L2_FIELD_NONE;
 	} else {
 		fmt.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
-		fmt.fmt.pix.width = mCameraParam.win_width;
-		fmt.fmt.pix.height = mCameraParam.win_height;
-		fmt.fmt.pix.pixelformat = mCameraParam.pixelformat;
+		fmt.fmt.pix.width = camera->win_width;
+		fmt.fmt.pix.height = camera->win_height;
+		fmt.fmt.pix.pixelformat = camera->pixelformat;
 		fmt.fmt.pix.field = V4L2_FIELD_NONE;
 	}
-	dzlog_info("****************************152****************************\n");
+	
 
-	if (ioctl(mCameraParam.videofd, VIDIOC_S_FMT, &fmt) < 0) {
+	if (ioctl(camera->videofd, VIDIOC_S_FMT, &fmt) < 0) {
 		dzlog_error(" setting the data format failed!\n");
-		close(mCameraParam.videofd);
+		close(camera->videofd);
 		return NULL;
 	}
 
-	if (mCameraParam.driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE) {
-		mCameraParam.win_width = fmt.fmt.pix_mp.width;
-		mCameraParam.win_height = fmt.fmt.pix_mp.height;
+	if (camera->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE) {
+		camera->win_width = fmt.fmt.pix_mp.width;
+		camera->win_height = fmt.fmt.pix_mp.height;
 
-		if (ioctl(mCameraParam.videofd, VIDIOC_G_FMT, &fmt) < 0)
+		if (ioctl(camera->videofd, VIDIOC_G_FMT, &fmt) < 0)
 			dzlog_error(" get the data format failed!\n");
 
-		mCameraParam.nplanes = fmt.fmt.pix_mp.num_planes;
+		camera->nplanes = fmt.fmt.pix_mp.num_planes;
 	} else {
-		mCameraParam.win_width = fmt.fmt.pix.width;
-		mCameraParam.win_height = fmt.fmt.pix.height;
+		camera->win_width = fmt.fmt.pix.width;
+		camera->win_height = fmt.fmt.pix.height;
 	}
 
-	dzlog_info("****************************173****************************\n");
-	/* Initiate Memory Mapping or User Pointer I/O */
+	dzlog_info("7. Initiate Memory Mapping or User Pointer I/O");
+	/*7. Initiate Memory Mapping or User Pointer I/O */
 	memset(&req, 0, sizeof(struct v4l2_requestbuffers));
 	req.count = 3;
-	if (mCameraParam.driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
+	if (camera->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
 		req.type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE;
 	else
 		req.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
 	req.memory = V4L2_MEMORY_MMAP;
-	if (ioctl(mCameraParam.videofd, VIDIOC_REQBUFS, &req) < 0) {
+	if (ioctl(camera->videofd, VIDIOC_REQBUFS, &req) < 0) {
 		dzlog_error(" VIDIOC_REQBUFS failed\n");
-		close(mCameraParam.videofd);
+		close(camera->videofd);
 		return NULL;
 	}
 
-	/* Query the status of a buffers */
-	mCameraParam.buf_count = req.count;
+	dzlog_info("8. Query the status of a buffers");
 
-	mCameraParam.buffers = calloc(req.count, sizeof(struct buffer));
+	/*8. Query the status of a buffers */
+	camera->buf_count = req.count;
+
+	camera->buffers = calloc(req.count, sizeof(struct buffer));
 	for (n_buffers = 0; n_buffers < req.count; ++n_buffers) {
 		memset(&buf, 0, sizeof(struct v4l2_buffer));
-		if (mCameraParam.driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
+		if (camera->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
 			buf.type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE;
 		else
 			buf.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
 		buf.memory = V4L2_MEMORY_MMAP;
 		buf.index = n_buffers;
-		if (mCameraParam.driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE) {
-			buf.length = mCameraParam.nplanes;
+		if (camera->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE) {
+			buf.length = camera->nplanes;
 			buf.m.planes = (struct v4l2_plane *)calloc(buf.length, sizeof(struct v4l2_plane));
 		}
 
-		if (ioctl(mCameraParam.videofd, VIDIOC_QUERYBUF, &buf) == -1) {
+		if (ioctl(camera->videofd, VIDIOC_QUERYBUF, &buf) == -1) {
 			dzlog_error(" VIDIOC_QUERYBUF error\n");
 
-			if (mCameraParam.driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
+			if (camera->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
 				free(buf.m.planes);
-			free(mCameraParam.buffers);
+			free(camera->buffers);
 
-			close(mCameraParam.videofd);
+			close(camera->videofd);
 
 			return NULL;
 		}
 
-		if (mCameraParam.driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE) {
-			for (int i = 0; i < mCameraParam.nplanes; i++) {
-				mCameraParam.buffers[n_buffers].length[i] = buf.m.planes[i].length;
-				mCameraParam.buffers[n_buffers].start[i] = mmap(NULL , buf.m.planes[i].length,
+		if (camera->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE) {
+			for (int i = 0; i < camera->nplanes; i++) {
+				camera->buffers[n_buffers].length[i] = buf.m.planes[i].length;
+				camera->buffers[n_buffers].start[i] = mmap(NULL , buf.m.planes[i].length,
 								      PROT_READ | PROT_WRITE, \
-								      MAP_SHARED , mCameraParam.videofd, \
+								      MAP_SHARED , camera->videofd, \
 								      buf.m.planes[i].m.mem_offset);
 			}
 			free(buf.m.planes);
 		} else {
-			mCameraParam.buffers[n_buffers].length[0] = buf.length;
-			mCameraParam.buffers[n_buffers].start[0] = mmap(NULL , buf.length,
+			camera->buffers[n_buffers].length[0] = buf.length;
+			camera->buffers[n_buffers].start[0] = mmap(NULL , buf.length,
 							      PROT_READ | PROT_WRITE, \
-							      MAP_SHARED , mCameraParam.videofd, \
+							      MAP_SHARED , camera->videofd, \
 							      buf.m.offset);
 		}
 	}
 
-	/* Exchange a buffer with the driver */
+	dzlog_info("9. Exchange a buffer with the driver ");
+
+	/* 9. Exchange a buffer with the driver */
 	for (n_buffers = 0; n_buffers < req.count; n_buffers++) {
 		memset(&buf, 0, sizeof(struct v4l2_buffer));
-		if (mCameraParam.driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
+		if (camera->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
 			buf.type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE;
 		else
 			buf.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
 		buf.memory = V4L2_MEMORY_MMAP;
 		buf.index = n_buffers;
-		if (mCameraParam.driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE) {
-			buf.length = mCameraParam.nplanes;
+		if (camera->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE) {
+			buf.length = camera->nplanes;
 			buf.m.planes = (struct v4l2_plane *)calloc(buf.length, sizeof(struct v4l2_plane));
 		}
 
-		if (ioctl(mCameraParam.videofd, VIDIOC_QBUF, &buf) == -1) {
-			dzlog_error(" VIDIOC_QBUF error\n");
+		if (ioctl(camera->videofd, VIDIOC_QBUF, &buf) == -1) {
+			dzlog_error(" VIDIOC_QBUF error");
 
-			if (mCameraParam.driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
+			if (camera->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
 				free(buf.m.planes);
-			free(mCameraParam.buffers);
+			free(camera->buffers);
 
-			close(mCameraParam.videofd);
+			close(camera->videofd);
 			return NULL;
 		}
-		if (mCameraParam.driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
+		if (camera->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
 			free(buf.m.planes);
 	}
 
 
-	//memcpy(&mCameraParam.buf, &buf, sizeof(buf));
-
-
 	return &mCameraParam;
 
+}
+
+
+long long secs_to_msecs(long secs, long usecs)
+{
+	long long msecs;
+
+	msecs = ((long long)usecs) / 1000 + ((long long)secs) * 1000;
+
+	return msecs;
+}
+
+
+int capture_photo(DvpCameraParamHandle camera)
+{
+	enum v4l2_buf_type type;
+	struct timeval tv;
+	fd_set fds;
+	struct v4l2_buffer buf;
+	int ret = 0;
+	int np = 0;
+	long long streamon_time;
+	long long timestamp_now, timestamp_save;
+	char source_data_path[128];
+	char bmp_data_path[128];
+	int i;
+	int width, height;
+	FILE *fp = NULL;
+
+	/* streamon */
+	if (camera->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
+		type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE;
+	else
+		type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
+	if (ioctl(camera->videofd, VIDIOC_STREAMON, &type) == -1) {
+		dzlog_error(" VIDIOC_STREAMON error! %s\n", strerror(errno));
+		ret = -1;
+		goto EXIT;
+	} else
+		dzlog_info(" stream on succeed\n");
+
+
+
+	/* get stream on time */
+	gettimeofday(&tv, NULL);
+	streamon_time = secs_to_msecs(tv.tv_sec, tv.tv_usec);
+
+	memset(&buf, 0, sizeof(struct v4l2_buffer));
+	if (camera->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
+		buf.type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE;
+	else
+		buf.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
+	buf.memory = camera->memory;
+	if (camera->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE) {
+		buf.length = camera->nplanes;
+		buf.m.planes = (struct v4l2_plane *)calloc(camera->nplanes, sizeof(struct v4l2_plane));
+	}
+
+	while (np < camera->photo_num) {
+		printf(" camera%d capture num is [%d]\n", camera->camera_index, np);
+
+		/* wait for sensor capture data */
+		tv.tv_sec = 2;
+		tv.tv_usec = 0;
+
+		FD_ZERO(&fds);
+		FD_SET(camera->videofd, &fds);
+		
+		ret = select(camera->videofd + 1, &fds, NULL, NULL, &tv);
+		if (ret == -1) 
+		{
+			dzlog_error(" select error\n");
+			continue;
+		} 
+		else if (ret == 0) 
+		{
+			dzlog_error(" camera%d select timeout,end capture thread!\n", camera->camera_index);
+			ret = -1;
+			break;
+		}
+
+		/* dqbuf */
+		ret = ioctl(camera->videofd, VIDIOC_DQBUF, &buf);
+		if (ret == 0)
+		{
+			printf("*****DQBUF[%d] FINISH*****", buf.index);
+		}
+		else
+		{
+			dzlog_error("****DQBUF FAIL*****\n");
+		}
+			
+		switch (camera->memory)
+		{
+			case V4L2_MEMORY_MMAP:
+                break;
+            case V4L2_MEMORY_USERPTR:
+               
+                break;
+            case V4L2_MEMORY_DMABUF:
+               
+                break;
+		}
+
+		gettimeofday(&tv, NULL);
+		timestamp_now = secs_to_msecs(tv.tv_sec, tv.tv_usec);
+		if (np == 0) 
+		{
+			dzlog_info(" the time interval from the start to the first frame is %lld ms", timestamp_now - streamon_time);
+			timestamp_save = timestamp_now;
+		}
+		printf(" the interval of two frames is %lld ms, np = %d\n", timestamp_now - timestamp_save, np);
+		timestamp_save = timestamp_now;
+
+
+		width = camera->win_width;
+		height = camera->win_height;
+		
+
+		/* qbuf */
+		if (ioctl(camera->videofd, VIDIOC_QBUF, &buf) == 0)
+			printf("************QBUF[%d] FINISH**************\n", buf.index);
+		else
+			dzlog_error("*****QBUF FAIL*****\n");
+
+		np++;
+	}
+
+	dzlog_info(" Capture thread finish\n");
+
+	dzlog_info("***************************************************************\n");
+	dzlog_info(" Query the actual frame rate.\n");
+	//dzlog_info(" camera fps = %.1f.\n", measure_fps(camera->videofd));
+	dzlog_info("***************************************************************\n");
+
+	/* streamoff */
+	if (camera->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
+		type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE;
+	else
+		type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
+	if (ioctl(camera->videofd, VIDIOC_STREAMOFF, &type) == -1)
+		dzlog_error(" VIDIOC_STREAMOFF error! %s\n", strerror(errno));
+
+
+EXIT:
+	/* munmap camera->buffers */
+	switch (camera->memory)
+	{
+        case V4L2_MEMORY_MMAP:
+                if (camera->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
+				{
+                    for (int i = 0; i < camera->buf_count; ++i) 
+					{
+                        for (int j = 0; j < camera->nplanes; j++)
+                        {
+							if (munmap(camera->buffers[i].start[j], camera->buffers[i].length[j])) 
+							{
+							     printf("munmap error");
+							     return -1;
+							}
+						}        
+                    }
+                }
+				else
+				{
+                    for (int i = 0; i < camera->buf_count; ++i) 
+					{
+                        if (munmap(camera->buffers[i].start[0], camera->buffers[i].length[0])) 
+						{
+                             printf("munmap error");
+                             return -1;
+                        }
+                    }
+                }
+                break;
+				
+       case V4L2_MEMORY_USERPTR:
+				break;
+				
+       case V4L2_MEMORY_DMABUF:
+			if (camera->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE){
+				for (int i = 0; i < camera->buf_count; ++i) {
+					for (int j = 0; j < camera->nplanes; j++) {
+						//ion_free(camera->buffers[i].start[j]);
+					}
+				}
+			}
+			else
+			{
+				 for (int i = 0; i < camera->buf_count; ++i)
+				 {
+					// ion_free(camera->buffers[i].start[0]);
+				 }
+			}
+
+			break;
+			
+        default:
+            break;
+
+    }
+	/* free camera->buffers and close camera->videofd */
+	dzlog_info(" close /dev/video%d\n", camera->camera_index);
+
+	if (camera->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
+		free(buf.m.planes);
+	free(camera->buffers);
+	close(camera->videofd);
+
+	return ret;
 }
 
 
@@ -256,20 +480,13 @@ DvpCameraParamHandle DvpCameraInit()
  */
 int DvpCameraStreamOn(DvpCameraParamHandle hCameraParam)
 {
-	int ret       = 0, cnt = 0, i = 0;
+	int ret       = 0;
 	enum v4l2_buf_type type;
-	//struct v4l2_buffer *pBuf = NULL;
 
-	struct v4l2_buffer buf;
+	dzlog_info(" VIDIOC_STREAMON");
 
-	struct timeval tv;
-
-	struct timespec    start, end; // 定义起始和结束时间
-	double             elapsed_time;
-	fd_set fds;
 
 	type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE;
-	dzlog_info(" VIDIOC_STREAMON");
 	if (ioctl(hCameraParam->videofd, VIDIOC_STREAMON, &type) == -1)
 	{
 		dzlog_error(" VIDIOC_STREAMON error! %s\n", strerror(errno));
@@ -280,70 +497,6 @@ int DvpCameraStreamOn(DvpCameraParamHandle hCameraParam)
 	{
 		dzlog_info(" stream on succeed\n");
 	}
-
-	//pBuf = &hCameraParam->buf;
-
-	memset(&buf, 0, sizeof(struct v4l2_buffer));
-	if (hCameraParam->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE)
-		buf.type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE;
-	else
-		buf.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
-
-	buf.memory = V4L2_MEMORY_MMAP;
-	if (hCameraParam->driver_type == V4L2_CAP_VIDEO_CAPTURE_MPLANE) {
-		buf.length = hCameraParam->nplanes;
-		buf.m.planes = (struct v4l2_plane *)calloc(hCameraParam->nplanes, sizeof(struct v4l2_plane));
-	}
-
-
-#if  0
-	while(i++ < 10)
-	{
-
-		tv.tv_sec = 2;
-		tv.tv_usec = 0;
-
-		clock_gettime(CLOCK_MONOTONIC, &start);
-		FD_ZERO(&fds);
-		FD_SET(hCameraParam->videofd, &fds);
-		ret = select(hCameraParam->videofd + 1, &fds, NULL, NULL, &tv);
-		if (ret == -1)
-		{
-			dzlog_error(" select error\n");
-			continue;
-		}
-		else if (ret == 0)
-		{
-			dzlog_error(" camera%d select timeout,end capture thread!\n", hCameraParam->camera_index);
-			ret = -1;
-			break;
-		}
-
-		clock_gettime(CLOCK_MONOTONIC, &end);
-		elapsed_time = (end.tv_sec - start.tv_sec) + (end.tv_nsec - start.tv_nsec) / 1e9;
-		dzlog_info("Dvp stream on, one pic take times: %.9fs, cnt = %d", elapsed_time, cnt++);
-
-		/* dqbuf */
-		ret = ioctl(hCameraParam->videofd, VIDIOC_DQBUF, &buf);
-		if (ret == 0)
-			dzlog_info("*****DQBUF[%d] FINISH*****\n", buf.index);
-		else
-			dzlog_error("****DQBUF FAIL*****\n");
-
-
-
-		/*保存到文件*/
-		dzlog_info("index: %d, bytesused;%d", buf.index, hCameraParam->buffers[buf.index].length[0]);
-		//writeFile(SAVE_VIDEO_FILE_NAME, hCameraParam->buffers[buf.index].start[0],  buf.bytesused);
-		writeFile(SAVE_VIDEO_FILE_NAME, hCameraParam->buffers[buf.index].start[0],  hCameraParam->buffers[buf.index].length[0]);
-
-		/* qbuf */
-		if (ioctl(hCameraParam->videofd, VIDIOC_QBUF, &buf) == 0)
-			dzlog_info("************QBUF[%d] FINISH**************\n", buf.index);
-		else
-			dzlog_error("*****QBUF FAIL*****\n");
-	}
-#endif
 
 	return ret;
 }
@@ -358,11 +511,10 @@ int DvpCameraDeInit(DvpCameraParamHandle hCameraParam)
 	struct v4l2_buffer  buf;
 	enum v4l2_buf_type  type;
 
-	dzlog_info(" DvpCameraDeInit  ...");
+	dzlog_info(" VIDIOC_STREAMOFF");
 
 
 	type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE;
-	dzlog_info(" VIDIOC_STREAMOFF");
 	if (ioctl(hCameraParam->videofd, VIDIOC_STREAMOFF, &type) == -1)
 	{
 		dzlog_info(" VIDIOC_STREAMOFF error! %s\n", strerror(errno));
@@ -387,8 +539,6 @@ int DvpCameraDeInit(DvpCameraParamHandle hCameraParam)
 		}
 
 	}
-
-
 
 	free(hCameraParam->buffers);
 	close(hCameraParam->videofd);
