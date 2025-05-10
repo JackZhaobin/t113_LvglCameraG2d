@@ -66,7 +66,8 @@ void *RunDvpCameraThrdFxn(void *arg)
 	}
 
 	
-	while(np <= hDvpCameraParam->photo_num)
+	//while(np <= hDvpCameraParam->photo_num)
+	while(1)
 	{
 		tv.tv_sec = 2;
 		tv.tv_usec = 0;
@@ -116,10 +117,10 @@ void *RunDvpCameraThrdFxn(void *arg)
 			ret = MBX_pend(hMbxVideo->mbx_dst2src, (void **)&hVideoFrame);
 			if(ret == MBX_OK)
 			{
-				//hVideoFrame->u32DataLen =  hDvpCameraParam->buffers[buf.index].length[0];
+				hVideoFrame->u32DataLen =  hDvpCameraParam->buffers[buf.index].length[0];
 				
-				//memcpy(hVideoFrame->buf, hDvpCameraParam->buffers[buf.index].start[0], hDvpCameraParam->buffers[buf.index].length[0]);
-				//hVideoFrame->capDataType = CAP_DATA_DVP;
+				memcpy(hVideoFrame->buf, hDvpCameraParam->buffers[buf.index].start[0], hDvpCameraParam->buffers[buf.index].length[0]);
+				hVideoFrame->capDataType = CAP_DATA_DVP;
 
 	
 				//printf("POST capDataType = %d, hVideoFrame->buf = %p, hVideoFrame->u32DataLen = %d\n", hVideoFrame->capDataType, hVideoFrame->buf, hVideoFrame->u32DataLen);

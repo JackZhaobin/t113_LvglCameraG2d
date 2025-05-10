@@ -24,11 +24,15 @@ void __stdcall DeviceCallBack(LONG handle, USB_FRAME_INFO *pFrameInfo, void* pUs
 	int              ret;
 	VideoFrameHandle hVideoFrame;
 
+	struct timeval     tv;
+	long long timestamp_now, timestamp_save;
+	static int np = 0;
 
+/*
 	if(cnt++ % 100 == 0)
 	{
 		// FrameLen[200704]
-		dzlog_info("DeviceCallBackLocal:handle[%d], StreamType[%d], FrameLen[%d], RealFrameRate[%d] cnt = %d",
+		printf("DeviceCallBackLocal:handle[%d], StreamType[%d], FrameLen[%d], RealFrameRate[%d] cnt = %d",
 			  handle, pFrameInfo->dwStreamType, pFrameInfo->dwBufSize, pFrameInfo->dwFrameRate, cnt);
 
 		//For test
@@ -36,7 +40,7 @@ void __stdcall DeviceCallBack(LONG handle, USB_FRAME_INFO *pFrameInfo, void* pUs
 
 		 // 将当前时间转换为 tm 结构
 		 struct tm *tm_info = localtime(&now);
-		 dzlog_info("currentData: %04d-%02d-%02d %02d:%02d:%02d\n",
+		 printf("currentData: %04d-%02d-%02d %02d:%02d:%02d\n",
 					tm_info->tm_year + 1900, // 年份（从1900年开始计数）
 					tm_info->tm_mon + 1,     // 月份（0-11，需要加1）
 					tm_info->tm_mday,        // 日期
@@ -48,11 +52,18 @@ void __stdcall DeviceCallBack(LONG handle, USB_FRAME_INFO *pFrameInfo, void* pUs
 
 	struct timespec    start;
 	clock_gettime(CLOCK_MONOTONIC, &start);
-	dzlog_info("current frame  DeviceCallBack Cnt = %d, time is  %lld secs, %lld ns", cnt, start.tv_sec, start.tv_nsec);
+	printf("current frame  DeviceCallBack Cnt = %d, time is  %lld secs, %lld ns", cnt, start.tv_sec, start.tv_nsec);
 
+*/
+
+    gettimeofday(&tv, NULL);
+    timestamp_now = secs_to_msecs(tv.tv_sec, tv.tv_usec);
+	printf("RunUsbCameraThrdFxn DeviceCallBack: the interval of two frames is %lld ms, np = %d\n", timestamp_now - timestamp_save, np++);
+	timestamp_save = timestamp_now;
+	
 
 	num = MBX_getActiveEntity(ghMbxVideo->mbx_dst2src);
-	dzlog_info("valid mbx_dst2src num is %d", num);
+	printf("valid mbx_dst2src num is %d\n", num);
 
 	if(num > 0)
 	{
@@ -71,27 +82,28 @@ void __stdcall DeviceCallBack(LONG handle, USB_FRAME_INFO *pFrameInfo, void* pUs
 				dzlog_warn("Has no valid mailbox to mbx_src2dst, Full");
 			}
 
-			dzlog_info("valid mbx_src2dst num is %d",  MBX_getActiveEntity(ghMbxVideo->mbx_src2dst));
+			printf("valid mbx_src2dst num is %d\n",  MBX_getActiveEntity(ghMbxVideo->mbx_src2dst));
 		}
 		else
 		{
-			dzlog_warn("Has no valid mailbox from mbx_dst2src, Empty");
+			printf("Has no valid mailbox from mbx_dst2src, Empty");
 		}
 
 	}
 	else
 	{
-		dzlog_info("Has no valid num");
+		printf("Has no valid num");
 	}
 
 
 
 
 	/*For test*/
+	/*
 	if(cnt % 100 == 0)
 	{
 		writeFile("test.dat", pFrameInfo->pBuf, pFrameInfo->dwBufSize);
-	}
+	}*/
 
 }
 

@@ -83,6 +83,7 @@ void *RunLvglThrdFxn(void *arg)
 	struct timeval     tv;
 	long long timestamp_now, timestamp_save;
 	int np = 0;
+	char fileName[128] = {0};
 
 
 	dzlog_info("");
@@ -90,8 +91,8 @@ void *RunLvglThrdFxn(void *arg)
 	GetG2dConfigParam(hG2dParam);
 
 
-	//G2dCtrlInit(&hG2dCtrl->mG2dFeature[G2D_CTRL_USB_CAMERA], &hG2dParam->mG2dModeSetting[G2D_JSON_USB_CAMERA]);
-	//G2dCtrlInit(&hG2dCtrl->mG2dFeature[G2D_CTRL_DVP_CAMERA], &hG2dParam->mG2dModeSetting[G2D_JSON_DVP_CAMERA]);
+	G2dCtrlInit(&hG2dCtrl->mG2dFeature[G2D_CTRL_USB_CAMERA], &hG2dParam->mG2dModeSetting[G2D_JSON_USB_CAMERA]);
+	G2dCtrlInit(&hG2dCtrl->mG2dFeature[G2D_CTRL_DVP_CAMERA], &hG2dParam->mG2dModeSetting[G2D_JSON_DVP_CAMERA]);
 
 
 
@@ -245,19 +246,27 @@ void *RunLvglThrdFxn(void *arg)
 
 
 			/*这个是DVP的*/
-			//memcpy(hG2dCtrl->mG2dFeature[G2D_CTRL_USB_CAMERA].src_ion.virt_addr, hVideoFrame->buf, hVideoFrame->u32DataLen);
-			//G2dCtrlBlt(hG2dCtrl, G2D_CTRL_USB_CAMERA);
+			
+
+			capDataType = hVideoFrame->capDataType;
+			printf("GET :capDataType = %d, hVideoFrame->buf = %p, hVideoFrame->u32DataLen = %d, cnt = %d\n", capDataType, hVideoFrame->buf, hVideoFrame->u32DataLen, cnt++);
+			memcpy(hG2dCtrl->mG2dFeature[capDataType].src_ion.virt_addr, hVideoFrame->buf, hVideoFrame->u32DataLen);
+			if(np == 100)
+			{
+				//writeFile("yuv422_usb0_256_784.bin", hVideoFrame->buf,  hVideoFrame->u32DataLen);
+			}
+
+			
+			G2dCtrlBlt(hG2dCtrl, (eG2D_CTRL_CAMERA_TYPE)capDataType);
+
+			if(np == 100)
+			{
+				//writeFile("argb_usb0_1024_600.bin", img_dsc_raw.data,  img_dsc_raw.data_size);
+			}
+
 
 
 			
-			capDataType = hVideoFrame->capDataType;
-
-		//	printf("GET :capDataType = %d, hVideoFrame->buf = %p, hVideoFrame->u32DataLen = %d, cnt = %d\n", capDataType, hVideoFrame->buf, hVideoFrame->u32DataLen, cnt++);
-		//	memcpy(hG2dCtrl->mG2dFeature[capDataType].src_ion.virt_addr, hVideoFrame->buf, hVideoFrame->u32DataLen);
-		//	G2dCtrlBlt(hG2dCtrl, (eG2D_CTRL_CAMERA_TYPE)capDataType);
-
-
-		
 
 #if 0
 
@@ -275,6 +284,7 @@ void *RunLvglThrdFxn(void *arg)
 			dzlog_info("capDataType = %d", capDataType);
 			dzlog_info("dst_ion.virt_addr = %p", hG2dCtrl->mG2dFeature[capDataType].dst_ion.virt_addr);
 
+#endif
 
 			if (hG2dCtrl && hG2dCtrl->mG2dFeature[capDataType].dst_ion.virt_addr)
 			{
@@ -284,9 +294,11 @@ void *RunLvglThrdFxn(void *arg)
 			}
 			else
 			{
-				dzlog_error("Invalid pointer detected!");
+				printf("Invalid pointer detected!");
 			}
-#endif
+
+			
+
 			
 
 			//rgb_b = (uint8_t *)hG2dCtrl->dst_ion.virt_addr;

@@ -18,7 +18,10 @@ OBJ_DIR := $(ROOT_DIR)/obj
 #BIN := $(ROOT_DIR)/lvgl_app
 #BIN := $(ROOT_DIR)/lvgl_app_argb_0302v02
 #BIN := $(ROOT_DIR)/lvgl_app_dvp_0323v02
-BIN := $(ROOT_DIR)/lvgl_app_dvp_0420v06
+#BIN := $(ROOT_DIR)/lvgl_app_dvp_04223v01
+#BIN := $(ROOT_DIR)/lvgl_app_dvp_0426v09
+#BIN := $(ROOT_DIR)/lvgl_app_usb_0506v01
+BIN := $(ROOT_DIR)/lvgl_app_dvp_0510v01
 
 ##################
 #添加lib目录
@@ -35,6 +38,7 @@ INC_DIR += $(ROOT_DIR)/include/thread
 INC_DIR += $(LIB_DIR)/zlog/include
 INC_DIR += $(LIB_DIR)/g2d/include
 INC_DIR += $(LIB_DIR)/usbCamera/include
+INC_DIR += $(LIB_DIR)/dvpCamera/include
 
 LDFLAGS := -L$(LIB_DIR)/lvgl8.1/lib -llvgl
 LDFLAGS += -L$(LIB_DIR)/zlog/lib -lzlog
