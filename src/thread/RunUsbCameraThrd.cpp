@@ -75,14 +75,22 @@ void __stdcall DeviceCallBack(LONG handle, USB_FRAME_INFO *pFrameInfo, void* pUs
 			memcpy(hVideoFrame->buf, pFrameInfo->pBuf, pFrameInfo->dwBufSize);
 			hVideoFrame->capDataType = CAP_DATA_USB;
 
+			ret = MBX_post(ghMbxVideo->mbx_mid, hVideoFrame, 0);
+			if(ret != MBX_OK)
+			{
+				dzlog_warn("Has no valid mailbox to mbx_mid, Full");
+			}
 
+			printf("valid mbx_midt num is %d\n",  MBX_getActiveEntity(ghMbxVideo->mbx_mid));
+
+/*
 			ret = MBX_post(ghMbxVideo->mbx_src2dst, hVideoFrame, 0);
 			if(ret != MBX_OK)
 			{
 				dzlog_warn("Has no valid mailbox to mbx_src2dst, Full");
 			}
 
-			printf("valid mbx_src2dst num is %d\n",  MBX_getActiveEntity(ghMbxVideo->mbx_src2dst));
+			printf("valid mbx_src2dst num is %d\n",  MBX_getActiveEntity(ghMbxVideo->mbx_src2dst));*/
 		}
 		else
 		{

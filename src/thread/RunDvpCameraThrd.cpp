@@ -29,11 +29,21 @@ void *RunDvpCameraThrdFxn(void *arg)
 	VideoFrameHandle   hVideoFrame;
 	MbxVideoHandle     hMbxVideo    = hSysRunParam->hMbxVideo;
 
+	G2dParamHandle     hG2dParam    = &hSysRunParam->mG2dParam;
+	G2dCtrlHandle      hG2dCtrl   = hSysRunParam->hG2dCtrl;
+	eCAP_DATA_TYPE     capDataType; 
+	
+
 	DvpCameraParamHandle hDvpCameraParam = NULL;
 
 	long long timestamp_now, timestamp_save;
 	int np = 0;
-	
+
+
+	GetG2dConfigParam(hG2dParam);
+	G2dCtrlInit(&hG2dCtrl->mG2dFeature[G2D_CTRL_USB_CAMERA], &hG2dParam->mG2dModeSetting[G2D_JSON_USB_CAMERA]);
+	G2dCtrlInit(&hG2dCtrl->mG2dFeature[G2D_CTRL_DVP_CAMERA], &hG2dParam->mG2dModeSetting[G2D_JSON_DVP_CAMERA]);
+	G2dBltInit(&hG2dCtrl->mG2dBld, &hG2dParam->mG2dBldSetting);
 	
 
 	hDvpCameraParam = DvpCameraInit();
@@ -109,20 +119,49 @@ void *RunDvpCameraThrdFxn(void *arg)
 		//writeFile(SAVE_VIDEO_FILE_NAME, hCameraParam->buffers[buf.index].start[0],  buf.bytesused);
 		//writeFile(SAVE_VIDEO_FILE_NAME, hCameraParam->buffers[buf.index].start[0],  hCameraParam->buffers[buf.index].length[0]);
 	#if 1
-		num = MBX_getActiveEntity(hMbxVideo->mbx_dst2src);
-		printf("valid mbx_dst2src num is %d\n", num);
+		num = MBX_getActiveEntity(hMbxVideo->mbx_mid);
+		printf("valid mbx_mid num is %d\n", num);
 		if(num > 0)
 		{
 
-			ret = MBX_pend(hMbxVideo->mbx_dst2src, (void **)&hVideoFrame);
+			ret = MBX_pend(hMbxVideo->mbx_mid, (void **)&hVideoFrame);
 			if(ret == MBX_OK)
 			{
-				hVideoFrame->u32DataLen =  hDvpCameraParam->buffers[buf.index].length[0];
-				
-				memcpy(hVideoFrame->buf, hDvpCameraParam->buffers[buf.index].start[0], hDvpCameraParam->buffers[buf.index].length[0]);
-				hVideoFrame->capDataType = CAP_DATA_DVP;
 
-	
+				/*usb camera yuv->argb*/
+				capDataType = hVideoFrame->capDataType;
+				printf("GET :capDataType = %d, hVideoFrame->buf = %p, hVideoFrame->u32DataLen = %d, cnt = %d\n", capDataType, hVideoFrame->buf, hVideoFrame->u32DataLen, cnt++);
+				memcpy(hG2dCtrl->mG2dFeature[capDataType].src_ion.virt_addr, hVideoFrame->buf, hVideoFrame->u32DataLen);
+				G2dCtrlBlt(hG2dCtrl, (eG2D_CTRL_CAMERA_TYPE)capDataType);
+				
+
+				/*dvp camera yuv->argb*/
+				capDataType = CAP_DATA_DVP;
+				memcpy(hG2dCtrl->mG2dFeature[capDataType].src_ion.virt_addr, hDvpCameraParam->buffers[buf.index].start[0], hDvpCameraParam->buffers[buf.index].length[0]);
+				G2dCtrlBlt(hG2dCtrl, (eG2D_CTRL_CAMERA_TYPE)capDataType);
+
+
+
+				/*argb + argb -->argb */				
+				hG2dCtrl->mG2dBld.info.src_image[0].fd = hG2dCtrl->mG2dFeature[CAP_DATA_USB].info.blt.dst_image_h.fd;
+				hG2dCtrl->mG2dBld.info.src_image[1].fd = hG2dCtrl->mG2dFeature[CAP_DATA_DVP].info.blt.dst_image_h.fd;
+
+				hG2dCtrl->mG2dBld.info.src_image[0].alpha = np %255;
+				hG2dCtrl->mG2dBld.info.src_image[1].alpha = 255 - hG2dCtrl->mG2dBld.info.src_image[0].alpha;
+				
+				G2dCtrlBlt(hG2dCtrl, G2D_CTRL_G2D_BLT);
+
+			
+				//hVideoFrame->u32DataLen =  hDvpCameraParam->buffers[buf.index].length[0];
+				//memcpy(hVideoFrame->buf, hDvpCameraParam->buffers[buf.index].start[0], hDvpCameraParam->buffers[buf.index].length[0]);
+				//hVideoFrame->capDataType = CAP_DATA_DVP;
+
+
+
+
+	            hVideoFrame->u32DataLen =  hG2dCtrl->mG2dBld.out_size;
+				memcpy(hVideoFrame->buf, hG2dCtrl->mG2dBld.dst_ion.virt_addr, hVideoFrame->u32DataLen );
+				
 				//printf("POST capDataType = %d, hVideoFrame->buf = %p, hVideoFrame->u32DataLen = %d\n", hVideoFrame->capDataType, hVideoFrame->buf, hVideoFrame->u32DataLen);
 
 				ret = MBX_post(hMbxVideo->mbx_src2dst, hVideoFrame, 0);

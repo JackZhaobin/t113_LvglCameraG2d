@@ -63,8 +63,9 @@ MbxVideoHandle VideoMsgBufCreate(unsigned int MbxNumb)
 
 	// Create mailbox
 	hMbxVideo->mbx_src2dst = MBX_create(MbxNumb);
+	hMbxVideo->mbx_mid = MBX_create(MbxNumb);
 	hMbxVideo->mbx_dst2src = MBX_create(MbxNumb);
-	if((hMbxVideo->mbx_src2dst == NULL) || (hMbxVideo->mbx_dst2src == NULL))
+	if((hMbxVideo->mbx_src2dst == NULL) || (hMbxVideo->mbx_mid== NULL) ||(hMbxVideo->mbx_dst2src == NULL))
 	{
 		dzlog_error("Fail to allocate mailbox");
 		SAFT_FREE(hMbxVideo);

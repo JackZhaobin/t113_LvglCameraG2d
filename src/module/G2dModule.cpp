@@ -199,6 +199,87 @@ int G2dCtrlInit(G2dFeatureHandle hG2dFeature, G2dModeSettingHandle hG2dModeSetti
 }
 
 
+int G2dBltInit(G2dBldHandle hG2dBld, G2dBldSettingHandle hG2dBldSetting)
+{
+	int          ret    = 0;
+
+	uint32_t	 out_size;
+	int          dst_fd = 0;
+	
+
+	hG2dBld->info.src_image[0].fd = 0;// 需初始化
+	hG2dBld->info.src_image[1].fd = 0;// 需初始化
+	hG2dBld->info.dst_image.fd = 0;// 需初始化
+
+	/*default setting*/
+	hG2dBld->info.src_image[0].align[0] = 0;
+	hG2dBld->info.src_image[0].align[1] = hG2dBld->info.src_image[0].align[0];
+	hG2dBld->info.src_image[0].align[2] = hG2dBld->info.src_image[0].align[0];
+	hG2dBld->info.src_image[1].align[0] = 0;
+	hG2dBld->info.src_image[1].align[1] = hG2dBld->info.src_image[1].align[0];
+	hG2dBld->info.src_image[1].align[2] = hG2dBld->info.src_image[1].align[0];
+	hG2dBld->info.dst_image.align[0] = hG2dBld->info.src_image[0].align[0];
+	hG2dBld->info.dst_image.align[1] = hG2dBld->info.src_image[0].align[0];
+	hG2dBld->info.dst_image.align[2] = hG2dBld->info.src_image[0].align[0];
+
+	hG2dBld->info.src_image[0].mode = G2D_GLOBAL_ALPHA;
+	hG2dBld->info.src_image[1].mode = G2D_GLOBAL_ALPHA;
+	hG2dBld->info.dst_image.mode = G2D_GLOBAL_ALPHA;
+
+
+	/*json param setting*/
+	hG2dBld->info.src_image[0].alpha = hG2dBldSetting->src_image_0_alpha;
+	hG2dBld->info.src_image[1].alpha = 0xff - hG2dBld->info.src_image[0].alpha;
+	hG2dBld->info.dst_image.alpha = 0xff;
+
+
+	hG2dBld->info.src_image[0].format = hG2dBldSetting->src_image_0_format;
+	hG2dBld->info.src_image[0].width  = hG2dBldSetting->src_image_0_width;
+	hG2dBld->info.src_image[0].height = hG2dBldSetting->src_image_0_height;
+	hG2dBld->info.src_image[0].clip_rect.x = hG2dBldSetting->src_image_0_clip_rect_x;
+	hG2dBld->info.src_image[0].clip_rect.y = hG2dBldSetting->src_image_0_clip_rect_y;
+	hG2dBld->info.src_image[0].clip_rect.w = hG2dBldSetting->src_image_0_clip_rect_w;
+	hG2dBld->info.src_image[0].clip_rect.h = hG2dBldSetting->src_image_0_clip_rect_h;
+	hG2dBld->info.src_image[0].coor.x = hG2dBldSetting->src_image_0_coor_x;
+	hG2dBld->info.src_image[0].coor.y = hG2dBldSetting->src_image_0_coor_y;
+
+
+	hG2dBld->info.src_image[1].format = hG2dBldSetting->src_image_1_format;
+	hG2dBld->info.src_image[1].width  = hG2dBldSetting->src_image_1_width;
+	hG2dBld->info.src_image[1].height = hG2dBldSetting->src_image_1_height;
+	hG2dBld->info.src_image[1].clip_rect.x = hG2dBldSetting->src_image_1_clip_rect_x;
+	hG2dBld->info.src_image[1].clip_rect.y = hG2dBldSetting->src_image_1_clip_rect_y;
+	hG2dBld->info.src_image[1].clip_rect.w = hG2dBldSetting->src_image_1_clip_rect_w;
+	hG2dBld->info.src_image[1].clip_rect.h = hG2dBldSetting->src_image_1_clip_rect_h;
+	hG2dBld->info.src_image[1].coor.x = hG2dBldSetting->src_image_1_coor_x;
+	hG2dBld->info.src_image[1].coor.y = hG2dBldSetting->src_image_1_coor_y;
+
+	hG2dBld->info.dst_image.format = hG2dBldSetting->dst_image_format;
+	hG2dBld->info.dst_image.width  = hG2dBldSetting->dst_image_width;
+	hG2dBld->info.dst_image.height = hG2dBldSetting->dst_image_height;
+	hG2dBld->info.dst_image.clip_rect.x = hG2dBldSetting->dst_image_clip_rect_x;
+	hG2dBld->info.dst_image.clip_rect.y = hG2dBldSetting->dst_image_clip_rect_y;
+	hG2dBld->info.dst_image.clip_rect.w = hG2dBldSetting->dst_image_clip_rect_w;
+	hG2dBld->info.dst_image.clip_rect.h = hG2dBldSetting->dst_image_clip_rect_h;
+
+	
+	out_size = hG2dBld->info.dst_image.width * hG2dBld->info.dst_image.height * 4;
+	dst_fd = ion_memory_request(&hG2dBld->dst_ion, out_size);
+
+	dzlog_info("G2d_bld: dst_fd = %d", dst_fd);
+
+	
+	hG2dBld->info.dst_image.fd = dst_fd;
+	hG2dBld->out_size = out_size;
+
+	
+
+	return ret;	
+
+}
+
+
+
 int G2dFeatureDeinit(G2dFeatureHandle hG2dFeature)
 {
 	munmap(hG2dFeature->dst_ion.virt_addr, hG2dFeature->out_size);
@@ -210,6 +291,20 @@ int G2dFeatureDeinit(G2dFeatureHandle hG2dFeature)
 	return 0;
 
 }
+
+
+int G2dBldDeinit(G2dBldHandle hG2dBld)
+{
+	
+	munmap( hG2dBld->dst_ion.virt_addr, hG2dBld->out_size);
+
+	ion_memory_release(hG2dBld->info.dst_image.fd);
+	
+	return 0;
+
+}
+
+
 
 /*
  *
@@ -243,7 +338,18 @@ int G2dCtrlBlt(G2dCtrlHandle hG2dCtrl, eG2D_CTRL_CAMERA_TYPE  g2d_camera_type)
 	}
 	hG2dFeature = &hG2dCtrl->mG2dFeature[g2d_camera_type];
 
-	ret = ioctl(hG2dCtrl->g2d_fd , G2D_CMD_BITBLT_H ,(unsigned long)(&hG2dFeature->info.blt));
+	if(g2d_camera_type != G2D_CTRL_G2D_BLT)
+	{
+		/*YUV-->ARGB*/
+		ret = ioctl(hG2dCtrl->g2d_fd , G2D_CMD_BITBLT_H ,(unsigned long)(&hG2dFeature->info.blt));
+	}
+	else
+	{
+		/*ARGB + ARGB -----> ARGB*/
+		ret = ioctl(hG2dCtrl->g2d_fd , G2D_CMD_BLD_H ,(unsigned long)(&hG2dCtrl->mG2dBld.info));
+	}
+
+	
 	if(ret < 0)
 	{
 		dzlog_error("hG2dCtrl ioctl error");

@@ -23,7 +23,7 @@ typedef enum _tagCapDataTypeObj{
 typedef struct	_tagVideoFrameObj
 {
 
-#define HZHY_SOCKET_MAX_LEN      (210000)        //buf最大数据长度
+#define HZHY_SOCKET_MAX_LEN      (1024*600*6)   //buf最大数据长度 1024*600*4 = 
 
 	unsigned int 	 u32DataLen;                 //buf有效数据长度
 	char 			 buf[HZHY_SOCKET_MAX_LEN];   //buf缓冲区
@@ -41,6 +41,7 @@ typedef struct _tagMbxVideoMsgObj
 #define MBX_VIDEO_MSG_NUM (8)
 
 	MBX_Handle	mbx_src2dst;
+	MBX_Handle	mbx_mid;
 	MBX_Handle	mbx_dst2src;
 
 } MbxVideoObj, *MbxVideoHandle;

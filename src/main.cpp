@@ -99,12 +99,12 @@ int main()
 	/*
 	 *
 	 */
-	 /*
+	 
 	if (pthread_create(&tid[uiThrdCnt++], NULL, RunUsbCameraThrdFxn, (void *)hSysRunParam) < 0)
 	{
 		dzlog_error( "Failure to create thread");
 		return -5;
-	}*/
+	}
 
 	dzlog_info( "");
 	sleep(5);

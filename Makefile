@@ -21,7 +21,8 @@ OBJ_DIR := $(ROOT_DIR)/obj
 #BIN := $(ROOT_DIR)/lvgl_app_dvp_04223v01
 #BIN := $(ROOT_DIR)/lvgl_app_dvp_0426v09
 #BIN := $(ROOT_DIR)/lvgl_app_usb_0506v01
-BIN := $(ROOT_DIR)/lvgl_app_dvp_0510v01
+#BIN := $(ROOT_DIR)/lvgl_app_dvp_0510v01  ok
+BIN := $(ROOT_DIR)/lvgl_app_bld_0511v03
 
 ##################
 #添加lib目录

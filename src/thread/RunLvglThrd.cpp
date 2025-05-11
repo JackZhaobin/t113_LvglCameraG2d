@@ -67,8 +67,8 @@ void *RunLvglThrdFxn(void *arg)
 
 	SysRunParamHandle  hSysRunParam = (SysRunParamHandle)arg;
 	MbxVideoHandle     hMbxVideo    = hSysRunParam->hMbxVideo;
-	G2dParamHandle     hG2dParam    = &hSysRunParam->mG2dParam;
-	G2dCtrlHandle        hG2dCtrl   = hSysRunParam->hG2dCtrl;
+	//G2dParamHandle     hG2dParam    = &hSysRunParam->mG2dParam;
+	//G2dCtrlHandle        hG2dCtrl   = hSysRunParam->hG2dCtrl;
 
 
 	pthread_t	 		   tid;
@@ -87,12 +87,12 @@ void *RunLvglThrdFxn(void *arg)
 
 
 	dzlog_info("");
+
+	
 	/*获取G2D 参数*/
-	GetG2dConfigParam(hG2dParam);
-
-
-	G2dCtrlInit(&hG2dCtrl->mG2dFeature[G2D_CTRL_USB_CAMERA], &hG2dParam->mG2dModeSetting[G2D_JSON_USB_CAMERA]);
-	G2dCtrlInit(&hG2dCtrl->mG2dFeature[G2D_CTRL_DVP_CAMERA], &hG2dParam->mG2dModeSetting[G2D_JSON_DVP_CAMERA]);
+	//GetG2dConfigParam(hG2dParam);
+	//G2dCtrlInit(&hG2dCtrl->mG2dFeature[G2D_CTRL_USB_CAMERA], &hG2dParam->mG2dModeSetting[G2D_JSON_USB_CAMERA]);
+	//G2dCtrlInit(&hG2dCtrl->mG2dFeature[G2D_CTRL_DVP_CAMERA], &hG2dParam->mG2dModeSetting[G2D_JSON_DVP_CAMERA]);
 
 
 
@@ -237,17 +237,9 @@ void *RunLvglThrdFxn(void *arg)
 		if(ret == MBX_OK)
 		{
 
+		
 			
-			/*   */
-
-			/*这个是USB的*/
-			//memcpy(hG2dCtrl->mG2dFeature[G2D_CTRL_USB_CAMERA].src_ion.virt_addr, hVideoFrame->buf, hVideoFrame->u32DataLen);
-			//G2dCtrlBlt(hG2dCtrl, G2D_CTRL_USB_CAMERA);
-
-
-			/*这个是DVP的*/
-			
-
+#if 0
 			capDataType = hVideoFrame->capDataType;
 			printf("GET :capDataType = %d, hVideoFrame->buf = %p, hVideoFrame->u32DataLen = %d, cnt = %d\n", capDataType, hVideoFrame->buf, hVideoFrame->u32DataLen, cnt++);
 			memcpy(hG2dCtrl->mG2dFeature[capDataType].src_ion.virt_addr, hVideoFrame->buf, hVideoFrame->u32DataLen);
@@ -266,25 +258,7 @@ void *RunLvglThrdFxn(void *arg)
 
 
 
-			
 
-#if 0
-
-			//if(cnt++ % 100 == 0)
-			{
-				//G2dCtrlBlt take times: 0.003006750s, cnt = 657  平均耗时大约3ms 效率比较高
-				dzlog_info("G2dCtrlBlt take times: %.9fs, cnt = %d", elapsed_time, cnt++);
-			}
-
-			/*会导致延时  会出现无法正常消费的情况*/
-			if(cnt % 100 == 0)
-			{
-				//writeFile("g2d_1024_600_argb_20250330v01.bin", hG2dCtrl->mG2dFeature[capDataType].dst_ion.virt_addr, 1024*600*4);
-			}
-			dzlog_info("capDataType = %d", capDataType);
-			dzlog_info("dst_ion.virt_addr = %p", hG2dCtrl->mG2dFeature[capDataType].dst_ion.virt_addr);
-
-#endif
 
 			if (hG2dCtrl && hG2dCtrl->mG2dFeature[capDataType].dst_ion.virt_addr)
 			{
@@ -297,33 +271,9 @@ void *RunLvglThrdFxn(void *arg)
 				printf("Invalid pointer detected!");
 			}
 
-			
-
-			
-
-			//rgb_b = (uint8_t *)hG2dCtrl->dst_ion.virt_addr;
-
-		//	clock_gettime(CLOCK_MONOTONIC, &start);
-//			for(uint32_t i = 0; i < width * height; i++)
-//			{
-//				testBuf[i] = lv_color_make(*(rgb_b + 3*i), *(rgb_b+3*i+1), *(rgb_b+3*i+2));
-//			}
-//			clock_gettime(CLOCK_MONOTONIC, &end);
-	//		elapsed_time = (end.tv_sec - start.tv_sec) + (end.tv_nsec - start.tv_nsec) / 1e9;
-	//		dzlog_info("lv_color_make take times: %.9fs, cnt = %d", elapsed_time, cnt);
-
-		
-
-
-
-			//lv_img_set_src(img, &img_dsc_true_color);
-//			img_dsc.data = hG2dCtrl->dst_ion.virt_addr;
-//			 // 创建图像对象
-//			lv_obj_t *img = lv_img_create(lv_scr_act());
-//			lv_img_set_src(img, &img_dsc);
-//			lv_obj_center(img);
-
-
+#endif		
+			img_dsc_raw.data = hVideoFrame->buf;
+			lv_obj_invalidate(img);
 
 
 
