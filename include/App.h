@@ -14,6 +14,7 @@
 #include "DvpCameraModule.h"
 #include "UsbCameraModule.h"
 #include "MbxMsgModule.h"
+#include "TconEncoderModule.h"
 
 
 typedef struct _tagSysRunParamObj{
@@ -27,6 +28,13 @@ typedef struct _tagSysRunParamObj{
 	UsbCameraHandle      hUsbCamera;
 
 	MbxVideoHandle       hMbxVideo;
+	MbxEncoderHandle     hMbxEncoder;
+	EncoderTconHandle    hEncoderTcon;
+
+
+	pthread_mutex_t        lock_g2d;
+	pthread_mutex_t        lock_tcon;
+	sem_t                  sem;
 
 }SysRunParamObj, *SysRunParamHandle;
 

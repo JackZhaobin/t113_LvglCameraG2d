@@ -144,3 +144,50 @@ int MsgVideoBufInit(MbxVideoHandle 	hMbxVideo)
 	return 0;
 }
 
+
+
+/*
+ *
+ */
+
+MbxEncoderHandle EncoderMsgBufCreate(unsigned int MbxNumb)
+{
+	unsigned int				i;
+	MbxEncoderHandle 	hMbxEncoder;
+
+	// Clear
+	hMbxEncoder = (MbxEncoderHandle)malloc(sizeof(MbxEncoderObj));
+	memset(hMbxEncoder, 0x0, sizeof(MbxEncoderObj));
+
+	// Create mailbox
+	hMbxEncoder->mbx_src2dst = MBX_create(MbxNumb);
+	hMbxEncoder->mbx_dst2src = MBX_create(MbxNumb);
+	if((hMbxEncoder->mbx_src2dst == NULL) || (hMbxEncoder->mbx_dst2src == NULL))
+	{
+		dzlog_error("Fail to allocate mailbox");
+		SAFT_FREE(hMbxEncoder);
+		return NULL;
+	}
+
+	dzlog_info("Begin to initialize mailbox pipe");
+	for(i=0; i< MbxNumb; i++)
+	{
+		VideoFrameHandle hVideoFrame = VideoMsgFrameNodeCreate();
+		if(hVideoFrame == NULL)
+		{
+			dzlog_error("Fail to allocate mailbox data node\n");
+			SAFT_FREE(hVideoFrame);
+			return NULL;
+		}
+
+		MBX_post(hMbxEncoder->mbx_dst2src, hVideoFrame, 0);
+	}
+
+	i =  MBX_getActiveEntity(hMbxEncoder->mbx_dst2src);
+
+	dzlog_info("MBX_getActiveEntity(hMbxEncoder->mbx_dst2src) num = %d", i);
+
+	return hMbxEncoder;
+}
+
+

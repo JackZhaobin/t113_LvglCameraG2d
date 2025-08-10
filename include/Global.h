@@ -35,6 +35,9 @@
 #include <sys/ipc.h>
 #include <sys/shm.h>
 #include <arpa/inet.h>
+#include <pthread.h>
+#include <semaphore.h>
+
 
 #include <sys/types.h>
 #include <sys/socket.h>

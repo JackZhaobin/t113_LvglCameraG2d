@@ -21,17 +21,21 @@ SysRunParamHandle SystemCreate()
 	}
 	memset(hSysRunParam, 0, sizeof(SysRunParamObj));
 
-	// for(int i = 0; i < MAX_G2D_NUM; i++)
-	// {
-	// 	hSysRunParam->hG2dCtrl[i] = G2dCtrlCreate();
-	// }
+	/*获取json文件配置参数*/
+	GetG2dConfigParam(&hSysRunParam->mG2dParam);
 
-
+	/**/
 	hSysRunParam->hG2dCtrl = G2dCtrlCreate();
 
+	hSysRunParam->hUsbCamera  = UsbCameraCreate();
 
-	hSysRunParam->hUsbCamera = UsbCameraCreate();
-	hSysRunParam->hMbxVideo  = VideoMsgBufCreate(MBX_VIDEO_MSG_NUM);
+	/**/
+	hSysRunParam->hMbxVideo   = VideoMsgBufCreate(MBX_VIDEO_MSG_NUM);
+	hSysRunParam->hMbxEncoder = EncoderMsgBufCreate(MBX_ENCODER_MSG_NUM);
+
+	sem_init(&hSysRunParam->sem, 0, 0);  
+	pthread_mutex_init(&(hSysRunParam->lock_g2d), NULL);
+	pthread_mutex_init(&(hSysRunParam->lock_tcon), NULL);
 
 
 	return hSysRunParam;

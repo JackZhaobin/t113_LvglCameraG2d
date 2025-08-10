@@ -22,11 +22,15 @@ OBJ_DIR := $(ROOT_DIR)/obj
 #BIN := $(ROOT_DIR)/lvgl_app_dvp_0426v09
 #BIN := $(ROOT_DIR)/lvgl_app_usb_0506v01
 #BIN := $(ROOT_DIR)/lvgl_app_dvp_0510v01  ok
-BIN := $(ROOT_DIR)/lvgl_app_bld_0511v03
+#BIN := $(ROOT_DIR)/lvgl_app_bld_0511v03
+#BIN := $(ROOT_DIR)/lvgl_app_bld_0525v16
+BIN := $(ROOT_DIR)/lvgl_app_bld_0525v16_
 
 ##################
 #添加lib目录
 LIB_DIR := $(ROOT_DIR)/lib
+
+
 
 #CFLAGS += -O3 -fPIC -g0 -fpermissive -std=c++11 -Wall -Wshadow -Wundef -Wmissing-prototypes -Wno-discarded-qualifiers -Wall -Wextra -Wno-unused-function -Wno-error=strict-prototypes -Wpointer-arith -fno-strict-aliasing -Wno-error=cpp -Wuninitialized -Wmaybe-uninitialized -Wno-unused-parameter -Wno-missing-field-initializers -Wtype-limits -Wsizeof-pointer-memaccess -Wno-format-nonliteral -Wno-cast-qual -Wunreachable-code -Wno-switch-default -Wreturn-type -Wmultichar -Wformat-security -Wno-ignored-qualifiers -Wno-error=pedantic -Wno-sign-compare -Wno-error=missing-prototypes -Wdouble-promotion -Wclobbered -Wdeprecated -Wempty-body -Wtype-limits -Wshift-negative-value -Wstack-usage=2048 -Wno-unused-value -Wno-unused-parameter -Wno-missing-field-initializers -Wuninitialized -Wmaybe-uninitialized -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -Wtype-limits -Wsizeof-pointer-memaccess -Wno-format-nonliteral -Wpointer-arith -Wno-cast-qual -Wmissing-prototypes -Wunreachable-code -Wno-switch-default -Wreturn-type -Wmultichar -Wno-discarded-qualifiers -Wformat-security -Wno-ignored-qualifiers -Wno-sign-compare
 CFLAGS += -O0 -fPIC -g3 -fpermissive -std=c++11 -Wall -Wshadow -Wundef -Wmissing-prototypes -Wno-discarded-qualifiers -Wall -Wextra -Wno-unused-function -Wno-error=strict-prototypes -Wpointer-arith -fno-strict-aliasing -Wno-error=cpp -Wuninitialized -Wmaybe-uninitialized -Wno-unused-parameter -Wno-missing-field-initializers -Wtype-limits -Wsizeof-pointer-memaccess -Wno-format-nonliteral -Wno-cast-qual -Wunreachable-code -Wno-switch-default -Wreturn-type -Wmultichar -Wformat-security -Wno-ignored-qualifiers -Wno-error=pedantic -Wno-sign-compare -Wno-error=missing-prototypes -Wdouble-promotion -Wclobbered -Wdeprecated -Wempty-body -Wtype-limits -Wshift-negative-value -Wstack-usage=2048 -Wno-unused-value -Wno-unused-parameter -Wno-missing-field-initializers -Wuninitialized -Wmaybe-uninitialized -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -Wtype-limits -Wsizeof-pointer-memaccess -Wno-format-nonliteral -Wpointer-arith -Wno-cast-qual -Wmissing-prototypes -Wunreachable-code -Wno-switch-default -Wreturn-type -Wmultichar -Wno-discarded-qualifiers -Wformat-security -Wno-ignored-qualifiers -Wno-sign-compare
@@ -41,9 +45,17 @@ INC_DIR += $(LIB_DIR)/g2d/include
 INC_DIR += $(LIB_DIR)/usbCamera/include
 INC_DIR += $(LIB_DIR)/dvpCamera/include
 
+#hzhy 20250514
+STAGING_DIR := /home/meetyoo/t113/Tina-Linux/out/t113-bingpi_m2/staging_dir/target
+INC_DIR += $(STAGING_DIR)/usr/include/allwinner/include 
+INC_DIR += $(STAGING_DIR)/usr/include/allwinner
+
 LDFLAGS := -L$(LIB_DIR)/lvgl8.1/lib -llvgl
 LDFLAGS += -L$(LIB_DIR)/zlog/lib -lzlog
 LDFLAGS += -L$(LIB_DIR)/usbCamera/library/armLinux -lhpr -lHCUSBSDK 
+
+#hzhy add 20250514
+LDFLAGS += -L$(STAGING_DIR)/usr/lib -lvencoder -lMemAdapter -lpthread -ldl -lm
 #######################
 
 # 查找所有的 .c 文件（支持子目录）

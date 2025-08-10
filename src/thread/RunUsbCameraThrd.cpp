@@ -81,7 +81,7 @@ void __stdcall DeviceCallBack(LONG handle, USB_FRAME_INFO *pFrameInfo, void* pUs
 				dzlog_warn("Has no valid mailbox to mbx_mid, Full");
 			}
 
-			printf("valid mbx_midt num is %d\n",  MBX_getActiveEntity(ghMbxVideo->mbx_mid));
+			printf("valid mbx_mid num is %d\n",  MBX_getActiveEntity(ghMbxVideo->mbx_mid));
 
 /*
 			ret = MBX_post(ghMbxVideo->mbx_src2dst, hVideoFrame, 0);

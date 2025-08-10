@@ -5,6 +5,10 @@
 #include "PeriodEventThrd.h"
 #include "RunDvpCameraThrd.h"
 #include "RunUsbCameraThrd.h"
+#include "EncoderNetThrd.h"
+#include "TconEncoderThrd.h"
+
+
 #include "App.h"
 
 SysRunParamHandle      ghSysRunParam = NULL;
@@ -69,6 +73,20 @@ int main()
 	hSysRunParam = SystemCreate();
 
 	/**/
+
+	if (pthread_create(&tid[uiThrdCnt++], NULL, TconEncoderThrdFxn, (void *)hSysRunParam) < 0)
+	{
+		dzlog_error( "Failure to create thread");
+		return -5;
+	}
+
+	if (pthread_create(&tid[uiThrdCnt++], NULL, EncoderNetThrdFxn, (void *)hSysRunParam) < 0)
+	{
+		dzlog_error( "Failure to create thread");
+		return -5;
+	}
+
+		
 	
 	if (pthread_create(&tid[uiThrdCnt++], NULL, RunLvglThrdFxn, (void *)hSysRunParam) < 0)
 	{

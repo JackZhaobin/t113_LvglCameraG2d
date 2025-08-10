@@ -272,8 +272,13 @@ void *RunLvglThrdFxn(void *arg)
 			}
 
 #endif		
+
+
+			
+			//pthread_mutex_lock(&hSysRunParam->lock_tcon);
 			img_dsc_raw.data = hVideoFrame->buf;
 			lv_obj_invalidate(img);
+			//pthread_mutex_lock(&hSysRunParam->lock_tcon);
 
 
 
