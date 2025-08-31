@@ -1,11 +1,16 @@
 
 
 #include <Global.h>
+#include "App.h"
 #include "RunLvglThrd.h"
 #include "PeriodEventThrd.h"
 #include "RunDvpCameraThrd.h"
 #include "RunUsbCameraThrd.h"
-#include "App.h"
+#include "EncoderNetThrd.h"
+#include "TconEncoderThrd.h"
+#include "VideoSyncThrd.h"
+
+
 
 SysRunParamHandle      ghSysRunParam = NULL;
 
@@ -48,7 +53,7 @@ int main()
 	SysRunParamHandle      hSysRunParam = NULL;
 
 
-	printf( "verison : 2025-03-02v01  \n");
+	printf( "verison : 2025-08-31v03  \n");
 
 
 	iError = dzlog_init("./zlog.conf", "HzhyDzlog");
@@ -69,6 +74,20 @@ int main()
 	hSysRunParam = SystemCreate();
 
 	/**/
+/*
+	if (pthread_create(&tid[uiThrdCnt++], NULL, TconEncoderThrdFxn, (void *)hSysRunParam) < 0)
+	{
+		dzlog_error( "Failure to create thread");
+		return -5;
+	}
+
+	if (pthread_create(&tid[uiThrdCnt++], NULL, EncoderNetThrdFxn, (void *)hSysRunParam) < 0)
+	{
+		dzlog_error( "Failure to create thread");
+		return -5;
+	}
+*/
+		
 	
 	if (pthread_create(&tid[uiThrdCnt++], NULL, RunLvglThrdFxn, (void *)hSysRunParam) < 0)
 	{
@@ -85,15 +104,21 @@ int main()
 //		return -5;
 //	}
 
-	/*
-	 *
-	 */
-	 
-	if (pthread_create(&tid[uiThrdCnt++], NULL, RunDvpCameraThrdFxn, (void *)hSysRunParam) < 0)
+	if (pthread_create(&tid[uiThrdCnt++], NULL, VideoSyncThrdFxn, (void *)hSysRunParam) < 0)
 	{
 		dzlog_error( "Failure to create thread");
 		return -5;
 	}
+	sleep(5);
+	/*
+	 *
+	 */
+	 
+	// if (pthread_create(&tid[uiThrdCnt++], NULL, RunDvpCameraThrdFxn, (void *)hSysRunParam) < 0)
+	// {
+	// 	dzlog_error( "Failure to create thread");
+	// 	return -5;
+	// }
 
 
 	/*

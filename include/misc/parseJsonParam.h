@@ -86,6 +86,18 @@ typedef struct _tagG2dBldSettingObj{
 
 
 
+typedef struct _tagEncoderTconSettingObj{
+	uint16_t  encode_format;
+	uint16_t  src_format;
+	uint16_t  src_width;
+	uint16_t  src_height;
+	uint16_t  dst_width;
+	uint16_t  dst_height;
+
+
+}EncoderTconSettingObj, *EncoderTconSettingHandle;
+
+
 /*
  *
  */
@@ -96,6 +108,10 @@ typedef struct _tagG2dParamObj
 	G2dModeSettingObj   mG2dModeSetting[G2D_JSON_TOTAL];
 
 	G2dBldSettingObj    mG2dBldSetting;
+
+	G2dModeSettingObj   mG2dTconSetting;
+
+	EncoderTconSettingObj mEncoderTconSetting;
 
 }G2dParamObj, *G2dParamHandle;
 

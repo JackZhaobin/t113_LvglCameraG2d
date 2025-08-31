@@ -279,6 +279,68 @@ int G2dBltInit(G2dBldHandle hG2dBld, G2dBldSettingHandle hG2dBldSetting)
 }
 
 
+/*
+ * src 不使用fd 使用 phy_add.  ARGB --> YUV422SP   1024*600 --> 640*480  
+ * 注:TCON 需要 将src 使用物理地址赋值
+ */
+int G2dTconInit(G2dFeatureHandle hG2dFeature, G2dModeSettingHandle hG2dModeSetting)
+{
+	int 		 ret	= 0;
+	uint32_t	 in_size, out_size;
+	int 		 src_fd = 0, dst_fd = 0;
+
+
+    /*Fb0  BGRA 物理地址为0*/
+	hG2dFeature->info.blt.src_image_h.laddr[0] = 0;
+	hG2dFeature->info.blt.src_image_h.haddr[0] = 0;
+	hG2dFeature->info.blt.src_image_h.use_phy_addr = 1;
+
+	hG2dFeature->is_lbc = hG2dModeSetting->is_lbc;
+
+	hG2dFeature->info.blt.flag_h = hG2dModeSetting->flag_h;
+
+	hG2dFeature->info.blt.src_image_h.format	  = hG2dModeSetting->src_image_h_format;
+	hG2dFeature->info.blt.src_image_h.width 	  = hG2dModeSetting->src_image_h_width;
+	hG2dFeature->info.blt.src_image_h.height	  = hG2dModeSetting->src_image_h_height;
+	hG2dFeature->info.blt.src_image_h.clip_rect.x = hG2dModeSetting->src_image_h_clip_rect_x;
+	hG2dFeature->info.blt.src_image_h.clip_rect.y = hG2dModeSetting->src_image_h_clip_rect_y;
+	hG2dFeature->info.blt.src_image_h.clip_rect.w = hG2dModeSetting->src_image_h_clip_rect_w;
+	hG2dFeature->info.blt.src_image_h.clip_rect.h = hG2dModeSetting->src_image_h_clip_rect_h;
+
+	hG2dFeature->info.blt.dst_image_h.format	  = hG2dModeSetting->dst_image_h_format;
+	hG2dFeature->info.blt.dst_image_h.width 	  = hG2dModeSetting->dst_image_h_width;
+	hG2dFeature->info.blt.dst_image_h.height	  = hG2dModeSetting->dst_image_h_height;
+	hG2dFeature->info.blt.dst_image_h.clip_rect.x = hG2dModeSetting->dst_image_h_clip_rect_x;
+	hG2dFeature->info.blt.dst_image_h.clip_rect.y = hG2dModeSetting->dst_image_h_clip_rect_y;
+	hG2dFeature->info.blt.dst_image_h.clip_rect.w = hG2dModeSetting->dst_image_h_clip_rect_w;
+	hG2dFeature->info.blt.dst_image_h.clip_rect.h = hG2dModeSetting->dst_image_h_clip_rect_h;
+
+
+	in_size  = hG2dFeature->info.blt.src_image_h.width * hG2dFeature->info.blt.src_image_h.height * 4;
+	out_size = hG2dFeature->info.blt.dst_image_h.width * hG2dFeature->info.blt.dst_image_h.height * 2;
+
+	/*使用分配的ddr 即需要将源拷贝到这里*/
+	//src_fd = ion_memory_request(&hG2dFeature->src_ion, in_size);
+	
+	dst_fd = ion_memory_request(&hG2dFeature->dst_ion, out_size);
+
+	dzlog_info("src_fd = %d, dst_fd = %d", src_fd, dst_fd);
+
+	hG2dFeature->info.blt.src_image_h.fd = src_fd;
+	hG2dFeature->info.blt.dst_image_h.fd = dst_fd;
+
+	hG2dFeature->in_size  = in_size;
+	hG2dFeature->out_size = out_size;
+
+	hG2dFeature->usedFlag = true;
+
+	return ret;
+
+
+}
+
+
+
 
 int G2dFeatureDeinit(G2dFeatureHandle hG2dFeature)
 {
@@ -338,10 +400,15 @@ int G2dCtrlBlt(G2dCtrlHandle hG2dCtrl, eG2D_CTRL_CAMERA_TYPE  g2d_camera_type)
 	}
 	hG2dFeature = &hG2dCtrl->mG2dFeature[g2d_camera_type];
 
-	if(g2d_camera_type != G2D_CTRL_G2D_BLT)
+	if((g2d_camera_type == G2D_CTRL_USB_CAMERA)||(g2d_camera_type == G2D_CTRL_DVP_CAMERA))
 	{
 		/*YUV-->ARGB*/
 		ret = ioctl(hG2dCtrl->g2d_fd , G2D_CMD_BITBLT_H ,(unsigned long)(&hG2dFeature->info.blt));
+	}
+	else if(g2d_camera_type == G2D_CTRL_G2D_TCON)
+	{
+	    /*TCON ARGB-->YUV*/
+		ret = ioctl(hG2dCtrl->g2d_fd , G2D_CMD_BITBLT_H ,(unsigned long)(&hG2dCtrl->mG2dTcon.mG2dFeature.info.blt));
 	}
 	else
 	{
