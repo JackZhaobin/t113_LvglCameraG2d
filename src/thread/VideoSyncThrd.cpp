@@ -89,6 +89,15 @@ void ProcessFusion(SysRunParamHandle hSysRunParam , FrameData* frame_usb, FrameD
 	VideoFrameHandle      hVideoFrame;
 	int                   num = 0;
 	int                   ret = 0;
+
+	struct timeval     tv;
+	static long long timestamp_before, timestamp_after;
+
+
+    gettimeofday(&tv, NULL);
+    timestamp_before = secs_to_msecs(tv.tv_sec, tv.tv_usec);
+
+
 	
 	/*usb camera yuv->argb*/
 	capDataType = CAP_DATA_USB;
@@ -108,6 +117,13 @@ void ProcessFusion(SysRunParamHandle hSysRunParam , FrameData* frame_usb, FrameD
 	hG2dCtrl->mG2dBld.info.src_image[0].alpha = np++ %255;
 	hG2dCtrl->mG2dBld.info.src_image[1].alpha = 255 - hG2dCtrl->mG2dBld.info.src_image[0].alpha;
 	G2dCtrlBlt(hG2dCtrl, G2D_CTRL_G2D_BLT);
+
+
+	gettimeofday(&tv, NULL);
+    timestamp_after = secs_to_msecs(tv.tv_sec, tv.tv_usec);
+
+	/*USB 大约1ms*/
+	printf("ProcessFusion:  before= %lld ms, after = %lld ms, eclaps time = %d ms\n", timestamp_before,  timestamp_after, timestamp_after - timestamp_before );
 
 
 
@@ -154,6 +170,9 @@ void *VideoSyncThrdFxn(void *arg)
 	long long current_time ,temp_time ;
 
 
+	int flag = 0;
+
+
 	struct timeval     tv;
 	static long long timestamp_now, timestamp_save;
 	
@@ -198,11 +217,44 @@ void *VideoSyncThrdFxn(void *arg)
 
 		//printf("fusion_thread  after: current_time = %ld, temp_time = %ld ms \n", current_time, temp_time);
         // 只使用 不做清理！
-       // FrameData* frame_usb = find_and_consume_closest_frame(&hVideoSync->usb_camera_buffer, timestamp_now);
+        FrameData* frame_usb = find_and_consume_closest_frame(&hVideoSync->usb_camera_buffer, timestamp_now);
         FrameData* frame_dvp = find_and_consume_closest_frame(&hVideoSync->dvp_camera_buffer, timestamp_now);
 
         pthread_mutex_unlock(&hVideoSync->fusion_mutex);
 
+
+		if (frame_usb || frame_dvp) 
+		{
+			/**/
+			if(frame_usb && frame_dvp) 
+			{
+				flag = 1;
+				printf("frame_usb && frame_dvp\n");
+				ProcessFusion(hSysRunParam, frame_usb, frame_dvp);
+				 /* 清理过旧的帧 */
+				cleanup_old_frames(&hVideoSync->usb_camera_buffer, timestamp_now, 100);
+				cleanup_old_frames(&hVideoSync->dvp_camera_buffer, timestamp_now, 100);
+			}
+			else if((frame_dvp) && (flag == 0))
+			{
+				printf("frame_dvp only\n");
+				ProcessFusion_OnlyOne(hSysRunParam, frame_dvp, CAP_DATA_DVP );
+				cleanup_old_frames(&hVideoSync->dvp_camera_buffer, timestamp_now, 0);
+			}
+			else if((frame_usb)&&(flag == 0))
+			{
+				printf("frame_usb only\n");
+				ProcessFusion_OnlyOne(hSysRunParam, frame_usb, CAP_DATA_USB );
+				cleanup_old_frames(&hVideoSync->usb_camera_buffer, timestamp_now, 0);
+
+			}
+			else
+			{
+				printf("has no frame_usb and frame_dvp\n");
+			}
+		}
+
+#if 0
 		if(frame_dvp)
 		{
 			//ProcessFusion_OnlyOne(hSysRunParam, frame_usb, CAP_DATA_USB );
@@ -211,10 +263,10 @@ void *VideoSyncThrdFxn(void *arg)
 			ProcessFusion_OnlyOne(hSysRunParam, frame_dvp, CAP_DATA_DVP );
 			cleanup_old_frames(&hVideoSync->dvp_camera_buffer, timestamp_now, 0);
 		}
-       
+#endif     
 		
 		/* 执行数据融合 */
-		#if 0
+#if 0
 		if (frame_usb && frame_dvp) 
 		{
 			/**/
@@ -224,7 +276,7 @@ void *VideoSyncThrdFxn(void *arg)
 			cleanup_old_frames(&hVideoSync->usb_camera_buffer, current_time, 0);
 			cleanup_old_frames(&hVideoSync->dvp_camera_buffer, current_time, 0);
 		}
-		#endif
+#endif
 
     }
 }
