@@ -35,6 +35,7 @@ void ProcessFusion_OnlyOne(SysRunParamHandle hSysRunParam , FrameData* frame_usb
 	gettimeofday(&tv, NULL);
     timestamp_after = secs_to_msecs(tv.tv_sec, tv.tv_usec);
 
+	/*USB 大约1ms*/
 	printf("Mode: %d  before= %lld ms, after = %lld ms, eclaps time = %d ms\n", mode, timestamp_before,  timestamp_after, timestamp_after - timestamp_before );
 
 
@@ -127,7 +128,7 @@ void ProcessFusion(SysRunParamHandle hSysRunParam , FrameData* frame_usb, FrameD
 			{
 				printf("Has no valid mailbox to mbx_src2dst, Full");
 			}
-			printf("valid mbx_mid num is %d\n",  MBX_getActiveEntity(hMbxVideo->mbx_src2dst));
+			printf("valid mbx_src2dst num is %d\n",  MBX_getActiveEntity(hMbxVideo->mbx_src2dst));
 			
 		}
 		else
@@ -178,8 +179,6 @@ void *VideoSyncThrdFxn(void *arg)
     while(1)
     {
 
-	
-
         pthread_mutex_lock(&hVideoSync->fusion_mutex);
 		//printf("fusion_thread  before: current_time = %ld, temp_time = %ld ms \n", current_time, temp_time);
         
@@ -199,18 +198,18 @@ void *VideoSyncThrdFxn(void *arg)
 
 		//printf("fusion_thread  after: current_time = %ld, temp_time = %ld ms \n", current_time, temp_time);
         // 只使用 不做清理！
-        FrameData* frame_usb = find_and_consume_closest_frame(&hVideoSync->usb_camera_buffer, timestamp_now);
-       // FrameData* frame_dvp = find_and_consume_closest_frame(&hVideoSync->dvp_camera_buffer, current_time);
+       // FrameData* frame_usb = find_and_consume_closest_frame(&hVideoSync->usb_camera_buffer, timestamp_now);
+        FrameData* frame_dvp = find_and_consume_closest_frame(&hVideoSync->dvp_camera_buffer, timestamp_now);
 
         pthread_mutex_unlock(&hVideoSync->fusion_mutex);
 
-		if(frame_usb)
+		if(frame_dvp)
 		{
-			ProcessFusion_OnlyOne(hSysRunParam, frame_usb, CAP_DATA_USB );
-			cleanup_old_frames(&hVideoSync->usb_camera_buffer, timestamp_now, 0);
+			//ProcessFusion_OnlyOne(hSysRunParam, frame_usb, CAP_DATA_USB );
+			//cleanup_old_frames(&hVideoSync->usb_camera_buffer, timestamp_now, 0);
 
-			//ProcessFusion_OnlyOne(hSysRunParam, frame_dvp, CAP_DATA_DVP );
-			//cleanup_old_frames(&hVideoSync->dvp_camera_buffer, timestamp_now, 0);
+			ProcessFusion_OnlyOne(hSysRunParam, frame_dvp, CAP_DATA_DVP );
+			cleanup_old_frames(&hVideoSync->dvp_camera_buffer, timestamp_now, 0);
 		}
        
 		

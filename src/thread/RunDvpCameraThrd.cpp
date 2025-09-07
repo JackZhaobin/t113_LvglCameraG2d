@@ -85,6 +85,9 @@ void *RunDvpCameraThrdFxn(void *arg)
 	while(1)
 	{
 
+		tv.tv_sec = 2;
+		tv.tv_usec = 0;
+
 		FD_ZERO(&fds);
 		FD_SET(hDvpCameraParam->videofd, &fds);
 		ret = select(hDvpCameraParam->videofd + 1, &fds, NULL, NULL, &tv);
@@ -96,6 +99,8 @@ void *RunDvpCameraThrdFxn(void *arg)
 		else if (ret == 0)
 		{
 			printf(" camera%d select timeout,end capture thread!\n", hDvpCameraParam->camera_index);
+			continue;
+
 			ret = -1;
 			break;
 		}
@@ -107,9 +112,15 @@ void *RunDvpCameraThrdFxn(void *arg)
 		else
 			printf("****DQBUF FAIL*****\n");
 
+		gettimeofday(&tv, NULL);
+		timestamp_now = secs_to_msecs(tv.tv_sec, tv.tv_usec);
+		printf("RunDvpCameraThrdFxn: the interval of two frames is %lld ms, len = %d,  np = %d\n", timestamp_now - timestamp_save,  hDvpCameraParam->buffers[buf.index].length[0], np++);
+		timestamp_save = timestamp_now;
+
+		//writeFile("640_480_0831v01.yuv", hDvpCameraParam->buffers[buf.index].start[0], hDvpCameraParam->buffers[buf.index].length[0]);
 
 		/*发送给融合线程*/
-		VideoSyncWriteFrame(&hVideoSync->dvp_camera_buffer, hDvpCameraParam->buffers[buf.index].start[0], hDvpCameraParam->buffers[buf.index].length[0], CAP_DATA_DVP, &hVideoSync->fusion_cond);
+		 VideoSyncWriteFrame(&hVideoSync->dvp_camera_buffer, hDvpCameraParam->buffers[buf.index].start[0], hDvpCameraParam->buffers[buf.index].length[0], CAP_DATA_DVP, &hVideoSync->fusion_cond);
 
 		
 		/* qbuf */
