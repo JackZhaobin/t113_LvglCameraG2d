@@ -29,7 +29,9 @@ OBJ_DIR := $(ROOT_DIR)/obj
 #BIN := $(ROOT_DIR)/lvgl_app_videosync_0831v10
 #BIN := $(ROOT_DIR)/lvgl_app_videosync_0831v13
 #BIN := $(ROOT_DIR)/lvgl_app_videosync_0831v14
-BIN := $(ROOT_DIR)/lvgl_app_videosync_0907v05
+#BIN := $(ROOT_DIR)/lvgl_app_videosync_0907v05
+#BIN := $(ROOT_DIR)/lvgl_app_videosync_0907v06_
+BIN := $(ROOT_DIR)/lvgl_app_videosync_1102v03
 
 
 ##################

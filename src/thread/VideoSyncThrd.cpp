@@ -118,6 +118,8 @@ void ProcessFusion(SysRunParamHandle hSysRunParam , FrameData* frame_usb, FrameD
 	hG2dCtrl->mG2dBld.info.src_image[1].alpha = 255 - hG2dCtrl->mG2dBld.info.src_image[0].alpha;
 	G2dCtrlBlt(hG2dCtrl, G2D_CTRL_G2D_BLT);
 
+	/*argb-->yuv420*/
+
 
 	gettimeofday(&tv, NULL);
     timestamp_after = secs_to_msecs(tv.tv_sec, tv.tv_usec);
@@ -157,6 +159,35 @@ void ProcessFusion(SysRunParamHandle hSysRunParam , FrameData* frame_usb, FrameD
 	{
 		printf("Has no valid num");
 	}	
+
+#if 0
+	if(np %100 == 0)
+	{
+		/*ARGB->yuv420*/
+		gettimeofday(&tv, NULL);
+    	timestamp_before = secs_to_msecs(tv.tv_sec, tv.tv_usec);
+
+
+		G2dCtrlBlt(hG2dCtrl, G2D_CTRL_G2D_TCON);
+
+		gettimeofday(&tv, NULL);
+   		timestamp_after = secs_to_msecs(tv.tv_sec, tv.tv_usec);
+
+		/*USB 大约1ms*/
+		printf("G2D_CTRL_G2D_TCON  G2dCtrlBlt:  before= %lld ms, after = %lld ms, eclaps time = %d ms\n", timestamp_before,  timestamp_after, timestamp_after - timestamp_before );
+
+
+		writeFile("640_480_0007v01.yuv", hG2dCtrl->mG2dTcon.mG2dFeature.dst_ion.virt_addr, hG2dCtrl->mG2dTcon.mG2dFeature.out_size);
+
+		gettimeofday(&tv, NULL);
+    	timestamp_before = secs_to_msecs(tv.tv_sec, tv.tv_usec);
+
+		printf("G2D_CTRL_G2D_TCON  writeFile:  before= %lld ms, after = %lld ms, eclaps time = %d ms\n",  timestamp_after, timestamp_before, timestamp_before - timestamp_after  );
+
+
+	}
+#endif
+	
 }
 
 
@@ -194,6 +225,9 @@ void *VideoSyncThrdFxn(void *arg)
 	G2dCtrlInit(&hG2dCtrl->mG2dFeature[G2D_CTRL_DVP_CAMERA], &hG2dParam->mG2dModeSetting[G2D_JSON_DVP_CAMERA]);
 	G2dBltInit(&hG2dCtrl->mG2dBld, &hG2dParam->mG2dBldSetting);
 
+	/**/
+	G2dTconInit(&hG2dCtrl->mG2dTcon.mG2dFeature, &hG2dParam->mG2dTconSetting);
+
 
     while(1)
     {
@@ -216,9 +250,17 @@ void *VideoSyncThrdFxn(void *arg)
 		timestamp_save = timestamp_now;
 
 		//printf("fusion_thread  after: current_time = %ld, temp_time = %ld ms \n", current_time, temp_time);
-        // 只使用 不做清理！
-        FrameData* frame_usb = find_and_consume_closest_frame(&hVideoSync->usb_camera_buffer, timestamp_now);
-        FrameData* frame_dvp = find_and_consume_closest_frame(&hVideoSync->dvp_camera_buffer, timestamp_now);
+        
+        // 方案选择：
+        // 1. 使用最新帧融合（推荐）：简单高效，低延迟
+        // 2. 使用时间同步融合：更精确，但可能延迟稍高
+        // 当前使用最新帧方案：每个相机直接获取最新的一帧
+        FrameData* frame_usb = find_and_consume_latest_frame(&hVideoSync->usb_camera_buffer);
+        FrameData* frame_dvp = find_and_consume_latest_frame(&hVideoSync->dvp_camera_buffer);
+        
+        // 如果需要时间同步，可以改用以下方式：
+        // FrameData* frame_usb = find_and_consume_closest_frame(&hVideoSync->usb_camera_buffer, timestamp_now);
+        // FrameData* frame_dvp = find_and_consume_closest_frame(&hVideoSync->dvp_camera_buffer, timestamp_now);
 
         pthread_mutex_unlock(&hVideoSync->fusion_mutex);
 
@@ -229,23 +271,37 @@ void *VideoSyncThrdFxn(void *arg)
 			if(frame_usb && frame_dvp) 
 			{
 				flag = 1;
-				printf("frame_usb && frame_dvp\n");
+				// 记录时间戳差异（用于监控同步质量）
+				long long time_diff = abs(frame_usb->timestamp_ms - frame_dvp->timestamp_ms);
+				printf("frame_usb && frame_dvp: USB_ts=%lld ms, DVP_ts=%lld ms, time_diff=%lld ms\n", 
+				       frame_usb->timestamp_ms, frame_dvp->timestamp_ms, time_diff);
+				
+				// 如果时间差过大，给出警告（可选）
+				if(time_diff > 40) {
+					printf("Warning: Large time difference between frames: %lld ms\n", time_diff);
+				}
+				
 				ProcessFusion(hSysRunParam, frame_usb, frame_dvp);
-				 /* 清理过旧的帧 */
-				cleanup_old_frames(&hVideoSync->usb_camera_buffer, timestamp_now, 100);
-				cleanup_old_frames(&hVideoSync->dvp_camera_buffer, timestamp_now, 100);
+				 /* 清理过旧的帧
+				  * 使用最新帧融合时，只需要保留很短的时间窗口（50ms）
+				  * 因为每次都是获取最新帧，不需要保留太多历史帧
+				  * 50ms足够（25fps≈40ms/帧，30fps≈33ms/帧，保留1-2帧即可）
+				  * 同时确保 read_idx 能向前移动，释放已消费的帧占用的空间
+				  */
+				cleanup_old_frames(&hVideoSync->usb_camera_buffer, timestamp_now, 50);
+				cleanup_old_frames(&hVideoSync->dvp_camera_buffer, timestamp_now, 50);
 			}
 			else if((frame_dvp) && (flag == 0))
 			{
 				printf("frame_dvp only\n");
 				ProcessFusion_OnlyOne(hSysRunParam, frame_dvp, CAP_DATA_DVP );
-				cleanup_old_frames(&hVideoSync->dvp_camera_buffer, timestamp_now, 0);
+				cleanup_old_frames(&hVideoSync->dvp_camera_buffer, timestamp_now, 50);
 			}
 			else if((frame_usb)&&(flag == 0))
 			{
 				printf("frame_usb only\n");
 				ProcessFusion_OnlyOne(hSysRunParam, frame_usb, CAP_DATA_USB );
-				cleanup_old_frames(&hVideoSync->usb_camera_buffer, timestamp_now, 0);
+				cleanup_old_frames(&hVideoSync->usb_camera_buffer, timestamp_now, 50);
 
 			}
 			else

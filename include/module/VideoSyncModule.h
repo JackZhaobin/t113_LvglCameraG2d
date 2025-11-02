@@ -78,7 +78,7 @@ int VideoSyncDeinit(VideoSyncHandle hVideoSync);
 /*
  *
  */
-void VideoSyncWriteFrame(FrameBufferHandle buffer, unsigned char* data, uint32_t  dataLen, char type, pthread_cond_t *fusion_cond);
+void VideoSyncWriteFrame(FrameBufferHandle buffer, unsigned char* data, uint32_t  dataLen, char type, pthread_cond_t *fusion_cond, pthread_mutex_t *fusion_mutex);
 
 
 
@@ -93,6 +93,12 @@ void VideoSyncWriteFrame(FrameBufferHandle buffer, unsigned char* data, uint32_t
  *
  */
 FrameData* find_and_consume_closest_frame(FrameBufferHandle buffer, long long target_timestamp) ;
+
+
+/*
+ * 查找最新时间的帧（时间戳最大的帧）并标记为已消费
+ */
+FrameData* find_and_consume_latest_frame(FrameBufferHandle buffer);
 
 
 /*

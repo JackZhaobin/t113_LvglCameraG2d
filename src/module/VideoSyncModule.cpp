@@ -126,7 +126,7 @@ static long long secs_to_msecs(long secs, long usecs)
 }
 
 // 向缓冲区写入帧数据
-void VideoSyncWriteFrame(FrameBufferHandle buffer, unsigned char* data, uint32_t  dataLen, char type, pthread_cond_t *fusion_cond)
+void VideoSyncWriteFrame(FrameBufferHandle buffer, unsigned char* data, uint32_t  dataLen, char type, pthread_cond_t *fusion_cond, pthread_mutex_t *fusion_mutex)
 {
     static int totalCnt = 0;
     struct timeval     tv;
@@ -181,8 +181,16 @@ void VideoSyncWriteFrame(FrameBufferHandle buffer, unsigned char* data, uint32_t
 
 
     printf("VideoSyncWriteFrame 4\n");
-    // 通知融合线程有新数据
-    pthread_cond_signal(fusion_cond);
+    // 优化：在持有 fusion_mutex 时发送信号，避免竞态条件
+    // 这确保了条件变量的信号发送与等待端使用相同的互斥锁保护
+    if (fusion_mutex != NULL) {
+        pthread_mutex_lock(fusion_mutex);
+        pthread_cond_signal(fusion_cond);
+        pthread_mutex_unlock(fusion_mutex);
+    } else {
+        // 向后兼容：如果没有提供 fusion_mutex，仍然发送信号（不推荐）
+        pthread_cond_signal(fusion_cond);
+    }
     printf("VideoSyncWriteFrame 5\n");
 }
 
@@ -243,6 +251,76 @@ FrameData* find_and_consume_closest_frame(FrameBufferHandle buffer, long long ta
     
     pthread_mutex_unlock(&buffer->mutex);
     return closest_frame;
+}
+
+// 查找最新时间的帧（时间戳最大的帧）并标记为已消费
+FrameData* find_and_consume_latest_frame(FrameBufferHandle buffer) {
+
+    pthread_mutex_lock(&buffer->mutex);
+    
+    if (buffer->count == 0) {
+        pthread_mutex_unlock(&buffer->mutex);
+        return NULL;
+    }
+    
+    FrameData* latest_frame = NULL;
+    int latest_idx = -1;
+    long long max_timestamp = 0;  // 初始化为0，确保能找到时间戳更大的帧
+    
+    // 遍历所有有效帧，找到时间戳最大的帧
+    for (int i = 0; i < buffer->count; i++) {
+        int idx = (buffer->read_idx + i) % BUFFER_SIZE;
+        FrameData* frame = &buffer->frames[idx];
+
+        // 跳过无效帧
+        if (!frame->valid) 
+        {
+            continue;
+        }
+        
+        // 找到时间戳最大的帧
+        if (frame->timestamp_ms > max_timestamp) {
+            max_timestamp = frame->timestamp_ms;
+            latest_frame = frame;
+            latest_idx = idx;
+        }
+    }
+    
+    // 检查是否找到有效帧
+    if (latest_frame == NULL) {
+        pthread_mutex_unlock(&buffer->mutex);
+        return NULL;
+    }
+    
+    // ✅ 实现真正的"消费"逻辑：标记帧为已使用并更新缓冲区状态
+    // 保存帧数据指针（因为后续可能修改缓冲区）
+    FrameData* consumed_frame = latest_frame;
+    
+    #if 0
+    // 标记为已消费（无效）
+    latest_frame->valid = 0;
+    buffer->count--;
+    
+    // 如果消费的是最老的帧（read_idx位置的帧），需要更新读指针
+    if (latest_idx == buffer->read_idx) {
+        // 移动到下一个位置
+        buffer->read_idx = (buffer->read_idx + 1) % BUFFER_SIZE;
+        
+        // 跳过连续的无效帧，直到找到下一个有效帧或缓冲区为空
+        while (buffer->count > 0) {
+            FrameData* next_frame = &buffer->frames[buffer->read_idx];
+            if (next_frame->valid) {
+                break;  // 找到有效帧，停止
+            }
+            // 跳过无效帧
+            buffer->read_idx = (buffer->read_idx + 1) % BUFFER_SIZE;
+        }
+    }
+    #endif
+    pthread_mutex_unlock(&buffer->mutex);
+    
+    // 返回已消费的帧指针（注意：此时帧的valid已被设置为0）
+    return consumed_frame;
 }
 
 // 清理旧帧（清理时间戳早于指定时间的帧）

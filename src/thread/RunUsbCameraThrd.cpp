@@ -111,7 +111,7 @@ void __stdcall DeviceCallBack(LONG handle, USB_FRAME_INFO *pFrameInfo, void* pUs
 	if(ghVideoSync_usb != NULL)
 	{
 		printf("VideoSyncWriteFrame np = %d\n", np);
-		VideoSyncWriteFrame(&ghVideoSync_usb->usb_camera_buffer, pFrameInfo->pBuf, pFrameInfo->dwBufSize, CAP_DATA_USB, &ghVideoSync_usb->fusion_cond);
+		VideoSyncWriteFrame(&ghVideoSync_usb->usb_camera_buffer, pFrameInfo->pBuf, pFrameInfo->dwBufSize, CAP_DATA_USB, &ghVideoSync_usb->fusion_cond, &ghVideoSync_usb->fusion_mutex);
 	}
 
 	

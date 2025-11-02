@@ -120,7 +120,7 @@ void *RunDvpCameraThrdFxn(void *arg)
 		//writeFile("640_480_0831v01.yuv", hDvpCameraParam->buffers[buf.index].start[0], hDvpCameraParam->buffers[buf.index].length[0]);
 
 		/*发送给融合线程*/
-		 VideoSyncWriteFrame(&hVideoSync->dvp_camera_buffer, hDvpCameraParam->buffers[buf.index].start[0], hDvpCameraParam->buffers[buf.index].length[0], CAP_DATA_DVP, &hVideoSync->fusion_cond);
+		 VideoSyncWriteFrame(&hVideoSync->dvp_camera_buffer, hDvpCameraParam->buffers[buf.index].start[0], hDvpCameraParam->buffers[buf.index].length[0], CAP_DATA_DVP, &hVideoSync->fusion_cond, &hVideoSync->fusion_mutex);
 
 		
 		/* qbuf */
