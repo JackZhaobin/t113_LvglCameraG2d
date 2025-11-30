@@ -19,8 +19,18 @@
 #include <string.h>  /* 用于memset函数 */
 #include <zlog.h>
 #include"App.h"
+#include <linux/fb.h>
+#include <sys/ioctl.h>
+#include <fcntl.h>
+#include <sys/mman.h>
 
 #define DISP_BUF_SIZE (128 * 1024)
+
+/* 虚拟分辨率和物理分辨率定义 */
+#define VIRTUAL_WIDTH  320
+#define VIRTUAL_HEIGHT 240
+#define PHYSICAL_WIDTH  1024
+#define PHYSICAL_HEIGHT 600
 
 #if 0
 /*Set in lv_conf.h as `LV_TICK_CUSTOM_SYS_TIME_EXPR`*/
@@ -58,6 +68,133 @@ void *LvglTimerThrdFxn(void* arg)
 	}
 
 	return NULL;
+}
+
+/*
+ * 自定义flush回调函数：将320x240的LVGL缓冲区居中显示在1024x600的物理屏上
+ * 不进行缩放，1:1显示（周围会有黑边）
+ */
+static void custom_flush_cb(lv_disp_drv_t *disp_drv, const lv_area_t *area, lv_color_t *color_p)
+{
+    static int fb_fd = -1;
+    static void *fb_mem = NULL;
+    static struct fb_var_screeninfo vinfo;
+    static struct fb_fix_screeninfo finfo;
+    static int fb_initialized = 0;
+    
+    /* 初始化framebuffer（只初始化一次） */
+    if (!fb_initialized) {
+        fb_fd = open("/dev/fb0", O_RDWR);
+        if (fb_fd < 0) {
+            dzlog_error("Failed to open framebuffer device");
+            lv_disp_flush_ready(disp_drv);
+            return;
+        }
+        
+        if (ioctl(fb_fd, FBIOGET_FSCREENINFO, &finfo) < 0) {
+            dzlog_error("Failed to get framebuffer fixed info");
+            close(fb_fd);
+            lv_disp_flush_ready(disp_drv);
+            return;
+        }
+        
+        if (ioctl(fb_fd, FBIOGET_VSCREENINFO, &vinfo) < 0) {
+            dzlog_error("Failed to get framebuffer variable info");
+            close(fb_fd);
+            lv_disp_flush_ready(disp_drv);
+            return;
+        }
+        
+        /* 映射framebuffer到内存 */
+        long screensize = vinfo.xres * vinfo.yres * vinfo.bits_per_pixel / 8;
+        fb_mem = mmap(NULL, screensize, PROT_READ | PROT_WRITE, MAP_SHARED, fb_fd, 0);
+        if (fb_mem == MAP_FAILED) {
+            dzlog_error("Failed to mmap framebuffer");
+            close(fb_fd);
+            lv_disp_flush_ready(disp_drv);
+            return;
+        }
+        
+        fb_initialized = 1;
+        dzlog_info("Framebuffer initialized: %dx%d, %d bpp", vinfo.xres, vinfo.yres, vinfo.bits_per_pixel);
+    }
+    
+    if (fb_mem == NULL) {
+        lv_disp_flush_ready(disp_drv);
+        return;
+    }
+    
+    /* 计算在物理屏上的起始位置（居中显示，不缩放） */
+    int offset_x = (PHYSICAL_WIDTH - VIRTUAL_WIDTH) / 2;   /* (1024 - 320) / 2 = 352 */
+    int offset_y = (PHYSICAL_HEIGHT - VIRTUAL_HEIGHT) / 2; /* (600 - 240) / 2 = 180 */
+    
+    /* 获取LVGL缓冲区的区域信息 */
+    int32_t x1 = area->x1;
+    int32_t y1 = area->y1;
+    int32_t x2 = area->x2;
+    int32_t y2 = area->y2;
+    int32_t w = x2 - x1 + 1;
+    int32_t h = y2 - y1 + 1;
+    
+    /* 计算每像素字节数（假设32位，BGRA格式） */
+    int bytes_per_pixel = vinfo.bits_per_pixel / 8;
+    if (bytes_per_pixel != 4) {
+        dzlog_warn("Framebuffer is not 32bpp, may not work correctly");
+    }
+    
+    /* 计算目标区域在物理屏上的范围（1:1映射，不缩放） */
+    int32_t dst_x1 = offset_x + x1;
+    int32_t dst_y1 = offset_y + y1;
+    int32_t dst_x2 = offset_x + x2;
+    int32_t dst_y2 = offset_y + y2;
+    
+    /* 边界检查：确保目标区域在物理屏范围内 */
+    if (dst_x1 < 0 || dst_y1 < 0 || dst_x2 >= PHYSICAL_WIDTH || dst_y2 >= PHYSICAL_HEIGHT) {
+        /* 如果超出范围，只处理在范围内的部分 */
+        if (dst_x1 < 0) dst_x1 = 0;
+        if (dst_y1 < 0) dst_y1 = 0;
+        if (dst_x2 >= PHYSICAL_WIDTH) dst_x2 = PHYSICAL_WIDTH - 1;
+        if (dst_y2 >= PHYSICAL_HEIGHT) dst_y2 = PHYSICAL_HEIGHT - 1;
+    }
+    
+    /* 将LVGL的lv_color_t转换为BGRA并直接映射到物理屏（1:1，不缩放） */
+    for (int32_t py = 0; py < h; py++) {
+        for (int32_t px = 0; px < w; px++) {
+            /* 计算在物理屏上的目标位置 */
+            int32_t dst_x = offset_x + x1 + px;
+            int32_t dst_y = offset_y + y1 + py;
+            
+            /* 边界检查：确保目标位置在物理屏范围内 */
+            if (dst_x < 0 || dst_x >= PHYSICAL_WIDTH || dst_y < 0 || dst_y >= PHYSICAL_HEIGHT) {
+                continue;
+            }
+            
+            /* 计算在LVGL缓冲区中的索引 */
+            int32_t src_idx = py * w + px;
+            
+            /* 获取LVGL颜色 */
+            lv_color_t color = color_p[src_idx];
+            
+            /* 转换为BGRA格式（LVGL通常使用RGB565或RGB888） */
+            uint8_t r = LV_COLOR_GET_R(color);
+            uint8_t g = LV_COLOR_GET_G(color);
+            uint8_t b = LV_COLOR_GET_B(color);
+            uint8_t a = 255; /* 假设完全不透明 */
+            
+            /* 计算framebuffer中的像素位置 */
+            int32_t fb_offset = (dst_y * PHYSICAL_WIDTH + dst_x) * bytes_per_pixel;
+            uint8_t *fb_pixel = (uint8_t *)fb_mem + fb_offset;
+            
+            /* 写入BGRA数据到framebuffer */
+            fb_pixel[0] = b;  /* Blue */
+            fb_pixel[1] = g;  /* Green */
+            fb_pixel[2] = r;  /* Red */
+            fb_pixel[3] = a;  /* Alpha */
+        }
+    }
+    
+    /* 通知LVGL刷新完成 */
+    lv_disp_flush_ready(disp_drv);
 }
 
 /*
@@ -130,8 +267,9 @@ static void generate_local_argb_image(uint8_t *argb_data, uint16_t width, uint16
 	}
 }
 
-unsigned char argb_data[1024*600*4] = {0};
-lv_color_t testBuf[1024 * 600] = {0};  // 用于存储转换后的数据
+/* 使用虚拟分辨率大小 */
+unsigned char argb_data[VIRTUAL_WIDTH * VIRTUAL_HEIGHT * 4] = {0};
+lv_color_t testBuf[VIRTUAL_WIDTH * VIRTUAL_HEIGHT] = {0};  // 用于存储转换后的数据
 uint8_t *rgb_b = NULL;
 void *RunLvglThrdFxn(void *arg)
 {
@@ -190,11 +328,11 @@ void *RunLvglThrdFxn(void *arg)
     static lv_disp_drv_t disp_drv;
     lv_disp_drv_init(&disp_drv);
     disp_drv.draw_buf   = &disp_buf;
-    disp_drv.flush_cb   = fbdev_flush;
-//    disp_drv.hor_res    = 800;
-//    disp_drv.ver_res    = 480;
-    disp_drv.hor_res    = 1024;
-    disp_drv.ver_res    = 600;
+    /* 使用自定义flush回调函数实现320x240到1024x600的缩放 */
+    disp_drv.flush_cb   = custom_flush_cb;
+    /* 设置LVGL虚拟分辨率为320x240 */
+    disp_drv.hor_res    = VIRTUAL_WIDTH;   /* 320 */
+    disp_drv.ver_res    = VIRTUAL_HEIGHT;  /* 240 */
     lv_disp_drv_register(&disp_drv);
 
     evdev_init();
@@ -222,7 +360,9 @@ void *RunLvglThrdFxn(void *arg)
 
 //    //
 //
-    uint16_t  width = 1024, height = 600;
+    /* 使用虚拟分辨率作为图像尺寸 */
+    uint16_t  width = VIRTUAL_WIDTH;   /* 320 */
+    uint16_t  height = VIRTUAL_HEIGHT; /* 240 */
 
     time_t now ;
     struct tm *tm_info;
@@ -310,13 +450,30 @@ void *RunLvglThrdFxn(void *arg)
    //struct timeval     tv;
    static long long timestamp_before, timestamp_after;
    sleep(5);
+   generate_local_argb_image(argb_data, width, height, frame_count);
+#if 0
    while(1)
    {
 		/* 更新LVGL时钟，告知LVGL已经过去40ms */
 	//	lv_tick_inc(40);
 		
 		/* 生成新的ARGB图像数据 */
+		/* 测试generate_local_argb_image耗时 */
+		long long gen_start, gen_end;
+		gettimeofday(&tv, NULL);
+		gen_start = secs_to_msecs(tv.tv_sec, tv.tv_usec);
 		generate_local_argb_image(argb_data, width, height, frame_count);
+		gettimeofday(&tv, NULL);
+		gen_end = secs_to_msecs(tv.tv_sec, tv.tv_usec);
+		
+		/* 每10帧输出一次耗时信息，避免输出过多 */
+		if(frame_count % 10 == 0)
+		{
+			printf("[Generate Image] size=%dx%d, elapsed=%lld ms (%.3f ms), frame_count=%d\n", 
+			       width, height, gen_end - gen_start, 
+			       (gen_end - gen_start) / 1000.0, frame_count);
+		}
+		
 		frame_count++;  /* 增加帧计数，用于生成动画效果 */
 		
 		/* 更新图像数据指针（实际上已经指向argb_data，这里确保数据已更新） */
@@ -328,14 +485,14 @@ void *RunLvglThrdFxn(void *arg)
 
 
 
-		G2dCtrlBlt(hG2dCtrl, G2D_CTRL_G2D_TCON);
+	//	G2dCtrlBlt(hG2dCtrl, G2D_CTRL_G2D_TCON);
 
 		// if(frame_count % 100 == 0)
 		if(frame_count % 2 == 0)
 		{
 			gettimeofday(&tv, NULL);
 			timestamp_before = secs_to_msecs(tv.tv_sec, tv.tv_usec);
-			writeFile("argb_1024_600_1109v02.bin", argb_data, width * height * 4);
+			//writeFile("argb_320_240_1109v02.bin", argb_data, width * height * 4);
 			gettimeofday(&tv, NULL);
 			timestamp_after = secs_to_msecs(tv.tv_sec, tv.tv_usec);
 			printf("writeFile take times: %lld ms, frame_count = %d\n", timestamp_after - timestamp_before, frame_count);
@@ -351,10 +508,10 @@ void *RunLvglThrdFxn(void *arg)
 		/* 处理LVGL的任务和刷新显示 */
 		//lv_timer_handler();
 		/* 休眠40ms，控制刷新频率为25fps (1000ms/40ms = 25fps) */
-		// usleep(40000);
-		usleep(1000000);
+		 usleep(40000);
+		//usleep(1000000);
    }
-
+#endif
    
     while(1)
     {

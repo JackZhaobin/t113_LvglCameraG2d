@@ -101,13 +101,61 @@ void ProcessFusion(SysRunParamHandle hSysRunParam , FrameData* frame_usb, FrameD
 	
 	/*usb camera yuv->argb*/
 	capDataType = CAP_DATA_USB;
+	
+	/* 测试memcpy耗时 */
+	long long memcpy_start, memcpy_end, g2d_start, g2d_end;
+	gettimeofday(&tv, NULL);
+	memcpy_start = secs_to_msecs(tv.tv_sec, tv.tv_usec);
 	memcpy(hG2dCtrl->mG2dFeature[capDataType].src_ion.virt_addr, frame_usb->buf, frame_usb->len);
+	gettimeofday(&tv, NULL);
+	memcpy_end = secs_to_msecs(tv.tv_sec, tv.tv_usec);
+	printf("[USB Camera] memcpy: len=%d, elapsed=%lld ms (%.3f ms)\n", 
+	       frame_usb->len, memcpy_end - memcpy_start, 
+	       (memcpy_end - memcpy_start) / 1000.0);
+	
+	/* 测试G2dCtrlBlt耗时 */
+	gettimeofday(&tv, NULL);
+	g2d_start = secs_to_msecs(tv.tv_sec, tv.tv_usec);
 	G2dCtrlBlt(hG2dCtrl, (eG2D_CTRL_CAMERA_TYPE)capDataType);
+	gettimeofday(&tv, NULL);
+	g2d_end = secs_to_msecs(tv.tv_sec, tv.tv_usec);
+	printf("[USB Camera] G2dCtrlBlt: elapsed=%lld ms (%.3f ms)\n", 
+	       g2d_end - g2d_start, 
+	       (g2d_end - g2d_start) / 1000.0);
+	
+	/* 总耗时 */
+	printf("[USB Camera] Total (memcpy+G2dCtrlBlt): elapsed=%lld ms (%.3f ms)\n\n", 
+	       g2d_end - memcpy_start, 
+	       (g2d_end - memcpy_start) / 1000.0);
 
 	/*dvp camera yuv->argb*/
 	capDataType = CAP_DATA_DVP;
+	
+	/* 测试memcpy耗时 */
+	long long dvp_memcpy_start, dvp_memcpy_end, dvp_g2d_start, dvp_g2d_end;
+	gettimeofday(&tv, NULL);
+	dvp_memcpy_start = secs_to_msecs(tv.tv_sec, tv.tv_usec);
 	memcpy(hG2dCtrl->mG2dFeature[capDataType].src_ion.virt_addr, frame_dvp->buf, frame_dvp->len);
+	gettimeofday(&tv, NULL);
+	dvp_memcpy_end = secs_to_msecs(tv.tv_sec, tv.tv_usec);
+	printf("[DVP Camera] memcpy: len=%d, elapsed=%lld ms (%.3f ms)\n", 
+	       frame_dvp->len, dvp_memcpy_end - dvp_memcpy_start, 
+	       (dvp_memcpy_end - dvp_memcpy_start) / 1000.0);
+	
+	/* 测试G2dCtrlBlt耗时 */
+	gettimeofday(&tv, NULL);
+	dvp_g2d_start = secs_to_msecs(tv.tv_sec, tv.tv_usec);
 	G2dCtrlBlt(hG2dCtrl, (eG2D_CTRL_CAMERA_TYPE)capDataType);
+	gettimeofday(&tv, NULL);
+	dvp_g2d_end = secs_to_msecs(tv.tv_sec, tv.tv_usec);
+	printf("[DVP Camera] G2dCtrlBlt: elapsed=%lld ms (%.3f ms)\n", 
+	       dvp_g2d_end - dvp_g2d_start, 
+	       (dvp_g2d_end - dvp_g2d_start) / 1000.0);
+	
+	/* 总耗时 */
+	printf("[DVP Camera] Total (memcpy+G2dCtrlBlt): elapsed=%lld ms (%.3f ms)\n\n", 
+	       dvp_g2d_end - dvp_memcpy_start, 
+	       (dvp_g2d_end - dvp_memcpy_start) / 1000.0);
 
 
 	/*argb + argb -->argb  使用生成的argb的结果作为源 */				
@@ -116,7 +164,17 @@ void ProcessFusion(SysRunParamHandle hSysRunParam , FrameData* frame_usb, FrameD
 
 	hG2dCtrl->mG2dBld.info.src_image[0].alpha = np++ %255;
 	hG2dCtrl->mG2dBld.info.src_image[1].alpha = 255 - hG2dCtrl->mG2dBld.info.src_image[0].alpha;
+	
+	/* 测试G2D_BLT (ARGB混合)耗时 */
+	long long blt_start, blt_end;
+	gettimeofday(&tv, NULL);
+	blt_start = secs_to_msecs(tv.tv_sec, tv.tv_usec);
 	G2dCtrlBlt(hG2dCtrl, G2D_CTRL_G2D_BLT);
+	gettimeofday(&tv, NULL);
+	blt_end = secs_to_msecs(tv.tv_sec, tv.tv_usec);
+	printf("[G2D BLT] ARGB blend (USB+DVP): elapsed=%lld ms (%.3f ms)\n", 
+	       blt_end - blt_start, 
+	       (blt_end - blt_start) / 1000.0);
 
 	/*argb-->yuv420*/
 
