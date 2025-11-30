@@ -161,8 +161,9 @@ MbxEncoderHandle EncoderMsgBufCreate(unsigned int MbxNumb)
 
 	// Create mailbox
 	hMbxEncoder->mbx_src2dst = MBX_create(MbxNumb);
+	hMbxEncoder->mbx_mid = MBX_create(MbxNumb);
 	hMbxEncoder->mbx_dst2src = MBX_create(MbxNumb);
-	if((hMbxEncoder->mbx_src2dst == NULL) || (hMbxEncoder->mbx_dst2src == NULL))
+	if((hMbxEncoder->mbx_src2dst == NULL) || (hMbxEncoder->mbx_mid == NULL) || (hMbxEncoder->mbx_dst2src == NULL))
 	{
 		dzlog_error("Fail to allocate mailbox");
 		SAFT_FREE(hMbxEncoder);

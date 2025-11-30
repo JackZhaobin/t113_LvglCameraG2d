@@ -90,8 +90,13 @@ void ProcessFusion(SysRunParamHandle hSysRunParam , FrameData* frame_usb, FrameD
 	int                   num = 0;
 	int                   ret = 0;
 
+
+	MbxEncoderHandle   hMbxEncoder = hSysRunParam->hMbxEncoder;
+	VideoFrameHandle   hVideoFrameEncoder;
+
 	struct timeval     tv;
 	static long long timestamp_before, timestamp_after;
+	long long timestamp_encoder_before, timestamp_encoder_after;
 
 
     gettimeofday(&tv, NULL);
@@ -218,7 +223,41 @@ void ProcessFusion(SysRunParamHandle hSysRunParam , FrameData* frame_usb, FrameD
 		printf("Has no valid num");
 	}	
 
-#if 1
+	num = MBX_getActiveEntity(hMbxEncoder->mbx_dst2src);
+	printf("valid mbx_encoder_dst2src num is %d\n", num);
+	if(num > 0)
+	{
+		ret = MBX_pend(hMbxEncoder->mbx_dst2src, (void **)&hVideoFrameEncoder);
+		if(ret == MBX_OK)
+		{
+			/*ARGB->yuv420*/
+			gettimeofday(&tv, NULL);
+			timestamp_encoder_before = secs_to_msecs(tv.tv_sec, tv.tv_usec);
+			G2dCtrlBlt(hG2dCtrl, G2D_CTRL_G2D_TCON);
+			gettimeofday(&tv, NULL);
+			timestamp_encoder_after = secs_to_msecs(tv.tv_sec, tv.tv_usec);
+
+			printf("G2D_CTRL_G2D_TCON  G2dCtrlBlt:  before= %lld ms, after = %lld ms, eclaps time = %d ms\n", timestamp_encoder_before,  timestamp_encoder_after, timestamp_encoder_after - timestamp_encoder_before );
+
+			hVideoFrameEncoder->u32DataLen =  hG2dCtrl->mG2dTcon.mG2dFeature.out_size;
+			memcpy(hVideoFrameEncoder->buf, hG2dCtrl->mG2dTcon.mG2dFeature.dst_ion.virt_addr, hVideoFrameEncoder->u32DataLen );
+
+			ret = MBX_post(hMbxEncoder->mbx_src2dst, hVideoFrameEncoder, 0);
+			if(ret != MBX_OK)
+			{
+				printf("Has no valid mailbox to mbx_src2dst, Full");
+			}
+		}
+		else
+		{
+			dzlog_warn("MBX_getActiveEntity hMbxEncoder->mbx_dst2src num = 0");
+		}
+	}
+	else
+	{
+		printf("Has no valid num");
+	}
+#if 0
 	if(np %25 == 0)
 	{
 		/*ARGB->yuv420*/

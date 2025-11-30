@@ -103,10 +103,10 @@ EncoderTconHandle EncoderTconInit(EncoderTconSettingHandle hEncoderTconSetting)
 	hEncodeParam->encode_format = VENC_CODEC_JPEG;
 
 	hEncodeParam->input_format = VENC_PIXEL_YUV422SP;
-	hEncodeParam->src_width = 640;
-	hEncodeParam->src_height = 480;
-	hEncodeParam->dst_width  = 640;
-	hEncodeParam->dst_height = 480;
+	hEncodeParam->src_width = 320;
+	hEncodeParam->src_height = 240;
+	hEncodeParam->dst_width  = 320;
+	hEncodeParam->dst_height = 240;
 
 	if(hEncoderTconSetting!=NULL)
 	{

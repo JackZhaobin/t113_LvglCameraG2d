@@ -53,7 +53,7 @@ int main()
 	SysRunParamHandle      hSysRunParam = NULL;
 
 
-	printf( "verison : 2025-08-31v03  \n");
+	printf( "verison : 2025-11-30v12  \n");
 
 
 	iError = dzlog_init("./zlog.conf", "HzhyDzlog");
@@ -75,11 +75,11 @@ int main()
 
 	/**/
 
-	// if (pthread_create(&tid[uiThrdCnt++], NULL, TconEncoderThrdFxn, (void *)hSysRunParam) < 0)
-	// {
-	// 	dzlog_error( "Failure to create thread");
-	// 	return -5;
-	// }
+	if (pthread_create(&tid[uiThrdCnt++], NULL, TconEncoderThrdFxn, (void *)hSysRunParam) < 0)
+	{
+		dzlog_error( "Failure to create thread");
+		return -5;
+	}
 
 	// if (pthread_create(&tid[uiThrdCnt++], NULL, EncoderNetThrdFxn, (void *)hSysRunParam) < 0)
 	// {

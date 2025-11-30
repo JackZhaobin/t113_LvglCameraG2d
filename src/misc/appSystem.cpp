@@ -31,7 +31,7 @@ SysRunParamHandle SystemCreate()
 
 	/**/
 	hSysRunParam->hMbxVideo   = VideoMsgBufCreate(MBX_VIDEO_MSG_NUM);
-	//hSysRunParam->hMbxEncoder = EncoderMsgBufCreate(MBX_ENCODER_MSG_NUM);
+	hSysRunParam->hMbxEncoder = EncoderMsgBufCreate(MBX_ENCODER_MSG_NUM);
 
 	sem_init(&hSysRunParam->sem, 0, 0);  
 	pthread_mutex_init(&(hSysRunParam->lock_g2d), NULL);

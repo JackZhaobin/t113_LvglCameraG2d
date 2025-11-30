@@ -139,7 +139,7 @@ void *TconEncoderThrdFxn(void *arg)
 	G2dCtrlHandle      hG2dCtrl     = hSysRunParam->hG2dCtrl;
 	G2dParamHandle     hG2dParam    = &hSysRunParam->mG2dParam;
 
-	VideoFrameHandle   hVideoFrame;
+	VideoFrameHandle   hVideoFrameEncoder;
 	MbxEncoderHandle   hMbxEncoder = hSysRunParam->hMbxEncoder;
 	
 
@@ -149,7 +149,7 @@ void *TconEncoderThrdFxn(void *arg)
 	struct timeval	   tv;
 	long long          timestamp_now, timestamp_save;
 
-
+#if 0
 
     int fd;
     void *fb_map;
@@ -192,17 +192,18 @@ void *TconEncoderThrdFxn(void *arg)
     printf("fb vir addr: %p\n", fb_map);
     printf("fb size: %ld bytes\n", screensize);
 
-
+#endif
+	printf("TconEncoderThrdFxn: start\n");
 	
-	hSysRunParam->hEncoderTcon = EncoderTconInit(&hG2dParam->mEncoderTconSetting);
-	if(hSysRunParam->hEncoderTcon  == NULL)
-	{
-		dzlog_error("hSysRunParam->hEncoderTcon  == NULL, error!");
-	}
+	// hSysRunParam->hEncoderTcon = EncoderTconInit(&hG2dParam->mEncoderTconSetting);
+	// if(hSysRunParam->hEncoderTcon  == NULL)
+	// {
+	// 	dzlog_error("hSysRunParam->hEncoderTcon  == NULL, error!");
+	// }
 	
 	while(1)
 	{
-		sem_wait(&hSysRunParam->sem);
+		//sem_wait(&hSysRunParam->sem);
 
 		
 		gettimeofday(&tv, NULL);
@@ -210,48 +211,31 @@ void *TconEncoderThrdFxn(void *arg)
 		printf("TconEncoderThrdFxn: the interval of two frames is %lld ms, np = %d\n", timestamp_now - timestamp_save, np++);
 		timestamp_save = timestamp_now;
 
-		/*argb--> yuv*/
-		pthread_mutex_lock(&hSysRunParam->lock_g2d);
-		
-			//pthread_mutex_lock(&hSysRunParam->lock_tcon);
-		memcpy(hG2dCtrl->mG2dTcon.mG2dFeature.src_ion.virt_addr, fb_map, hG2dCtrl->mG2dTcon.mG2dFeature.in_size);
-   		G2dCtrlBlt(hG2dCtrl, G2D_CTRL_G2D_TCON);
-			//pthread_mutex_lock(&hSysRunParam->lock_tcon);
-			
-		pthread_mutex_unlock(&hSysRunParam->lock_g2d);
-
-		//writeFile("640_480_0525v01.yuv", hG2dCtrl->mG2dTcon.mG2dFeature.dst_ion.virt_addr, hG2dCtrl->mG2dTcon.mG2dFeature.out_size);
-
-#if 0
-		num = MBX_getActiveEntity(hMbxEncoder->mbx_dst2src);
-		if(num > 0)
+		ret = MBX_pend(hMbxEncoder->mbx_src2dst, (void **)&hVideoFrameEncoder);
+		if(ret == MBX_OK)
 		{
-			ret = MBX_pend(hMbxEncoder->mbx_dst2src, (void **)&hVideoFrame);
-			if(ret == MBX_OK)
-			{
-			    ret = DealEncoderEvent(hSysRunParam, hVideoFrame->buf, &hVideoFrame->u32DataLen);
-				if(ret < 0)
+				printf("TconEncoderThrdFxn: np = %d\n", np);
+			    if(np % 10 == 0)
 				{
-					goto OUT;
+					printf("TconEncoderThrdFxn: writeFile 320_240_1130v02.yuv\n");
+					writeFile("320_240_1130v02.yuv", hVideoFrameEncoder->buf, hVideoFrameEncoder->u32DataLen);
 				}
+			    //ret = DealEncoderEvent(hSysRunParam, hVideoFrameEncoder->buf, &hVideoFrameEncoder->u32DataLen);
+				//if(ret < 0)
+				//{
+				//	goto OUT;
+				//}
 
-				ret = MBX_post(hMbxEncoder->mbx_src2dst, hVideoFrame, 0);
+				ret = MBX_post(hMbxEncoder->mbx_dst2src, hVideoFrameEncoder, 0);
 				if(ret != MBX_OK)
 				{
-					dzlog_warn("Has no valid mailbox to mbx_src2dst, Full");
+					dzlog_warn("Has no valid mailbox to mbx_mid, Full");
 				}
-			}
-			else
-			{
-				dzlog_warn("Has no valid mailbox from mbx_dst2src, Empty");
-			}
 		}
 		else
 		{
-			dzlog_warn("MBX_getActiveEntity hMbxEncoder->mbx_dst2src num = 0");
+			dzlog_warn("Has no valid mailbox from mbx_src2dst, Empty");
 		}
-#endif
-
 		
 	}
 
