@@ -6,6 +6,11 @@
  */
 
 #include "G2dModule.h"
+#include <linux/fb.h>
+#include <fcntl.h>
+#include <sys/ioctl.h>
+#include <string.h>
+#include <errno.h>
 
 int fd = 0;
 
@@ -280,6 +285,34 @@ int G2dBltInit(G2dBldHandle hG2dBld, G2dBldSettingHandle hG2dBldSetting)
 
 
 /*
+ * 获取 framebuffer 的物理地址
+ */
+static uint32_t get_fb_physical_address(const char *fb_device)
+{
+	int fb_fd;
+	struct fb_fix_screeninfo finfo;
+	uint32_t phy_addr = 0;
+
+	fb_fd = open(fb_device, O_RDONLY);
+	if (fb_fd < 0) {
+		dzlog_error("Failed to open %s: %s", fb_device, strerror(errno));
+		return 0;
+	}
+
+	if (ioctl(fb_fd, FBIOGET_FSCREENINFO, &finfo) < 0) {
+		dzlog_error("Failed to get FBIOGET_FSCREENINFO: %s", strerror(errno));
+		close(fb_fd);
+		return 0;
+	}
+
+	phy_addr = (uint32_t)finfo.smem_start;
+	close(fb_fd);
+
+	dzlog_info("FB physical address from %s: 0x%08x", fb_device, phy_addr);
+	return phy_addr;
+}
+
+/*
  * src 不使用fd 使用 phy_add.  ARGB --> YUV422SP   1024*600 --> 640*480  
  * 注:TCON 需要 将src 使用物理地址赋值
  */
@@ -288,11 +321,16 @@ int G2dTconInit(G2dFeatureHandle hG2dFeature, G2dModeSettingHandle hG2dModeSetti
 	int 		 ret	= 0;
 	uint32_t	 in_size, out_size;
 	int 		 src_fd = 0, dst_fd = 0;
+	uint32_t     src_phy_addr = 0;
 
+	/*获取 Fb0 BGRA 物理地址*/
+	src_phy_addr = get_fb_physical_address("/dev/fb0");
+	if (src_phy_addr == 0) {
+		dzlog_warn("Failed to get fb0 physical address, using 0 (may not work correctly)");
+	}
 
-    /*Fb0  BGRA 物理地址为0*/
-	hG2dFeature->info.blt.src_image_h.laddr[0] = 0;
-	hG2dFeature->info.blt.src_image_h.haddr[0] = 0;
+	hG2dFeature->info.blt.src_image_h.laddr[0] = src_phy_addr;
+	hG2dFeature->info.blt.src_image_h.haddr[0] = 0;  /* T113S 是32位地址，高32位为0 */
 	hG2dFeature->info.blt.src_image_h.use_phy_addr = 1;
 
 	hG2dFeature->is_lbc = hG2dModeSetting->is_lbc;
