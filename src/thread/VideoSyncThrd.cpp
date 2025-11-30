@@ -218,8 +218,8 @@ void ProcessFusion(SysRunParamHandle hSysRunParam , FrameData* frame_usb, FrameD
 		printf("Has no valid num");
 	}	
 
-#if 0
-	if(np %100 == 0)
+#if 1
+	if(np %25 == 0)
 	{
 		/*ARGB->yuv420*/
 		gettimeofday(&tv, NULL);
@@ -235,7 +235,7 @@ void ProcessFusion(SysRunParamHandle hSysRunParam , FrameData* frame_usb, FrameD
 		printf("G2D_CTRL_G2D_TCON  G2dCtrlBlt:  before= %lld ms, after = %lld ms, eclaps time = %d ms\n", timestamp_before,  timestamp_after, timestamp_after - timestamp_before );
 
 
-		writeFile("640_480_0007v01.yuv", hG2dCtrl->mG2dTcon.mG2dFeature.dst_ion.virt_addr, hG2dCtrl->mG2dTcon.mG2dFeature.out_size);
+		writeFile("320_240_1130v01.yuv", hG2dCtrl->mG2dTcon.mG2dFeature.dst_ion.virt_addr, hG2dCtrl->mG2dTcon.mG2dFeature.out_size);
 
 		gettimeofday(&tv, NULL);
     	timestamp_before = secs_to_msecs(tv.tv_sec, tv.tv_usec);
