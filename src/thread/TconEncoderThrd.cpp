@@ -39,13 +39,13 @@ int DealEncoderEvent(SysRunParamHandle        hSysRunParam, char *buf, uint32_t 
 
 	unsigned int	   sizeY;
 	int 			   result = 0;
-	int 			   testNumber = 0;
+	static int 			   testNumber = 0;
 	FILE			   *out_file = NULL;
 
 
 	G2dCtrlHandle      hG2dCtrl     = hSysRunParam->hG2dCtrl;
 	EncoderTconHandle  hEncoderTcon = hSysRunParam->hEncoderTcon;
-
+	VencBaseConfig *hBaseConfig  = &hEncoderTcon->baseConfig;
 
 	GetOneAllocInputBuffer(hEncoderTcon->pVideoEnc, &inputBuffer);
 	  
@@ -55,8 +55,10 @@ int DealEncoderEvent(SysRunParamHandle        hSysRunParam, char *buf, uint32_t 
 
 		  //sizeY = fread(inputBuffer.pAddrVirY, 1,
 			//					baseConfig.nInputWidth*baseConfig.nInputHeight*2, in_file);
-		  sizeY = hG2dCtrl->mG2dTcon.mG2dFeature.out_size;
-		  memcpy(inputBuffer.pAddrVirY, hG2dCtrl->mG2dTcon.mG2dFeature.dst_ion.virt_addr, sizeY);
+		  //sizeY = hG2dCtrl->mG2dTcon.mG2dFeature.out_size;
+		  //memcpy(inputBuffer.pAddrVirY, hG2dCtrl->mG2dTcon.mG2dFeature.dst_ion.virt_addr, sizeY);
+		  sizeY = hBaseConfig->nInputWidth*hBaseConfig->nInputHeight*2;
+		  memcpy(inputBuffer.pAddrVirY, buf, *len);
 	}
 
 	inputBuffer.bEnableCorp = 0;
@@ -93,7 +95,7 @@ int DealEncoderEvent(SysRunParamHandle        hSysRunParam, char *buf, uint32_t 
 	   sprintf(jpeg_path, "%u_%u_%u.jpeg",	hEncoderTcon->mEncodeParam.dst_width,
 											 hEncoderTcon->mEncodeParam.dst_height, testNumber++);
 
-
+	   printf("TconEncoderThrdFxn: writeFile %s\n", jpeg_path);
 	   out_file = fopen(jpeg_path, "wb");
 	   if(out_file == NULL)
 	   {
@@ -103,18 +105,18 @@ int DealEncoderEvent(SysRunParamHandle        hSysRunParam, char *buf, uint32_t 
 
 	  /* write output data */
 	  fwrite(outputBuffer.pData0, 1, outputBuffer.nSize0, out_file);
-	  memcpy(buf, outputBuffer.pData0, outputBuffer.nSize0);
-	  *len = outputBuffer.nSize0;
+	 // memcpy(buf, outputBuffer.pData0, outputBuffer.nSize0);
+	  //*len = outputBuffer.nSize0;
 
 	  if(outputBuffer.nSize1)
 	  {
 
 	  	 fwrite(outputBuffer.pData1, 1, outputBuffer.nSize1, out_file);
-		 memcpy(buf + *len, outputBuffer.pData1, outputBuffer.nSize1);
-		 *len += outputBuffer.nSize1;
+//		 memcpy(buf + *len, outputBuffer.pData1, outputBuffer.nSize1);
+//		 *len += outputBuffer.nSize1;
 
 	  }
-		  
+	 // FreeOneBitStreamFrame(hEncoderTcon->pVideoEnc, &outputBuffer); 
 
 	  fclose(out_file);
 	  out_file = NULL;
@@ -129,6 +131,54 @@ int DealEncoderEvent(SysRunParamHandle        hSysRunParam, char *buf, uint32_t 
 
 
 	return 0;
+}
+
+
+int yuv422p_to_yuyv_buf(const unsigned char* nbuf, unsigned char* buf, 
+	int width, int height)
+{
+if (!nbuf || !buf) {
+return -1;
+}
+
+if (width <= 0 || height <= 0) {
+return -1;
+}
+
+int y_size = width * height;
+int uv_size = width * height / 2;
+
+// YUV422P格式数据排列: Y平面 + U平面 + V平面
+const unsigned char* y_plane = nbuf;
+const unsigned char* u_plane = nbuf + y_size;
+const unsigned char* v_plane = nbuf + y_size + uv_size;
+
+int uv_width = width / 2;  // U/V平面宽度（水平下采样）
+
+// YUYV格式：每两个像素占用4字节 [Y0, U, Y1, V]
+// YUV422P已经是水平下采样，所以每2列共享一个U/V值，正好匹配YUYV
+for (int y = 0; y < height; y++) {
+for (int x = 0; x < width; x += 2) {
+int y_idx = y * width + x;
+int uv_x = x / 2;  // U/V平面的列索引（水平下采样）
+int uv_y = y;      // U/V平面的行索引
+int uv_idx = uv_y * uv_width + uv_x;
+
+int yuyv_idx = y_idx * 2;
+
+// 第一个像素 [Y0, U]
+buf[yuyv_idx] = y_plane[y_idx];         // Y0
+buf[yuyv_idx + 1] = u_plane[uv_idx];    // U
+
+// 第二个像素 [Y1, V]
+if (x + 1 < width) {
+buf[yuyv_idx + 2] = y_plane[y_idx + 1]; // Y1
+buf[yuyv_idx + 3] = v_plane[uv_idx];    // V
+}
+}
+}
+
+return 0;
 }
 
 
@@ -148,6 +198,9 @@ void *TconEncoderThrdFxn(void *arg)
 
 	struct timeval	   tv;
 	long long          timestamp_now, timestamp_save;
+	char yuv_path[256];
+	unsigned char *yuyv_buf = NULL;
+	static int testNumber = 0;
 
 #if 0
 
@@ -195,11 +248,16 @@ void *TconEncoderThrdFxn(void *arg)
 #endif
 	printf("TconEncoderThrdFxn: start\n");
 	
-	// hSysRunParam->hEncoderTcon = EncoderTconInit(&hG2dParam->mEncoderTconSetting);
-	// if(hSysRunParam->hEncoderTcon  == NULL)
-	// {
-	// 	dzlog_error("hSysRunParam->hEncoderTcon  == NULL, error!");
-	// }
+	hSysRunParam->hEncoderTcon = EncoderTconInit(&hG2dParam->mEncoderTconSetting);
+	if(hSysRunParam->hEncoderTcon  == NULL)
+	{
+		dzlog_error("hSysRunParam->hEncoderTcon  == NULL, error!");
+	}
+	yuyv_buf = (unsigned char *)malloc(320 * 240 * 2);
+	if(yuyv_buf == NULL)
+	{
+		dzlog_error("yuyv_buf == NULL, error!");
+	}
 	
 	while(1)
 	{
@@ -215,21 +273,38 @@ void *TconEncoderThrdFxn(void *arg)
 		if(ret == MBX_OK)
 		{
 				printf("TconEncoderThrdFxn: np = %d\n", np);
-			    if(np % 10 == 0)
+			    if(np % 30 == 0)
 				{
-					printf("TconEncoderThrdFxn: writeFile 320_240_1130v02.yuv\n");
-					writeFile("320_240_1130v02.yuv", hVideoFrameEncoder->buf, hVideoFrameEncoder->u32DataLen);
+					sprintf(yuv_path, "320_240_1228v01_%d.yuv", num++);
+					printf("TconEncoderThrdFxn: writeFile %s\n", yuv_path);
+					// writeFile(yuv_path, hVideoFrameEncoder->buf, hVideoFrameEncoder->u32DataLen);
+
+					yuv422p_to_yuyv_buf(hVideoFrameEncoder->buf, yuyv_buf, 320, 240);
+					writeFile(yuv_path, yuyv_buf, hVideoFrameEncoder->u32DataLen);
+
+			        ret = DealEncoderEvent(hSysRunParam, yuyv_buf, &hVideoFrameEncoder->u32DataLen);
+				    if(ret < 0)
+			     	{
+							printf("TconEncoderThrdFxn: DealEncoderEvent failed\n");
+							goto OUT;
+					}
+					else
+					{
+						printf("TconEncoderThrdFxn: DealEncoderEvent success\n");
+						// memset(jpeg_path, 0, sizeof(jpeg_path));
+						// sprintf(jpeg_path, "%u_%u_%u.jpeg",	hEncoderTcon->mEncodeParam.dst_width,
+						// 	hEncoderTcon->mEncodeParam.dst_height, testNumber++);
+						// printf("TconEncoderThrdFxn: writeFile %s\n", jpeg_path);
+						// /*处理jpeg图片*/
+						// writeFile(jpeg_path, hVideoFrameEncoder->buf, hVideoFrameEncoder->u32DataLen);
+
+					}
 				}
-			    //ret = DealEncoderEvent(hSysRunParam, hVideoFrameEncoder->buf, &hVideoFrameEncoder->u32DataLen);
-				//if(ret < 0)
-				//{
-				//	goto OUT;
-				//}
 
 				ret = MBX_post(hMbxEncoder->mbx_dst2src, hVideoFrameEncoder, 0);
 				if(ret != MBX_OK)
 				{
-					dzlog_warn("Has no valid mailbox to mbx_mid, Full");
+					dzlog_warn("Has no valid mailbox to mbx_dst2src, Full");
 				}
 		}
 		else

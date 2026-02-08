@@ -102,7 +102,8 @@ EncoderTconHandle EncoderTconInit(EncoderTconSettingHandle hEncoderTconSetting)
 
 	hEncodeParam->encode_format = VENC_CODEC_JPEG;
 
-	hEncodeParam->input_format = VENC_PIXEL_YUV422SP;
+	// hEncodeParam->input_format = VENC_PIXEL_YUV422SP;
+	hEncodeParam->input_format = VENC_PIXEL_YUYV422;
 	hEncodeParam->src_width = 320;
 	hEncodeParam->src_height = 240;
 	hEncodeParam->dst_width  = 320;
@@ -117,11 +118,13 @@ EncoderTconHandle EncoderTconInit(EncoderTconSettingHandle hEncoderTconSetting)
 
 		if(hEncoderTconSetting->src_format == 0)
 		{
-			hEncodeParam->input_format = VENC_PIXEL_YUV422SP;
+			// hEncodeParam->input_format = VENC_PIXEL_YUV422SP;
+			hEncodeParam->input_format = VENC_PIXEL_YUYV422;
 		}
 		else
 		{
-			hEncodeParam->input_format = VENC_PIXEL_YVU422SP;
+			// hEncodeParam->input_format = VENC_PIXEL_YVU422SP;
+			hEncodeParam->input_format = VENC_PIXEL_YUYV422;
 		}
 	}
 
